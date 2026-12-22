@@ -21,7 +21,7 @@ Adds a **Skill Tracer** page at the end of the session tab bar in DeepSeek Harne
 
 ## Requirements
 
-- DSH ≥ 0.2.2-rc.5, with a Web session UI that provides `sessionProjections`, `slots`, `sessions`, `locale`, and the other host services.
+- DSH ≥ 0.3.0-rc.4, with a Web session UI that provides `sessionProjections`, `slots`, `sessions`, `locale`, and the other host services.
 - Node.js ≥ 22.15 — needed only for the build, test, and replay scripts; offline preview also needs a local `python3`. The plugin itself has no third-party runtime dependencies and requires no `npm install`.
 
 ## Installation

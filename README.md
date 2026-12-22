@@ -21,7 +21,7 @@
 
 ## 环境要求
 
-- DSH ≥ 0.2.2-rc.5，Web 会话界面包含 `sessionProjections`、`slots`、`sessions`、`locale` 等宿主服务。
+- DSH ≥ 0.3.0-rc.4，Web 会话界面包含 `sessionProjections`、`slots`、`sessions`、`locale` 等宿主服务。
 - Node.js ≥ 22.15，仅构建、测试和回放脚本需要；离线预览另需本机的 `python3`。插件本身没有第三方运行时依赖，也不需要 `npm install`。
 
 ## 安装

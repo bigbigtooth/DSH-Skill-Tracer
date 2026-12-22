@@ -32,7 +32,7 @@ const ZOOM_MIN = 0.3
 const ZOOM_MAX = 1.8
 
 /* 构建时由 scripts/build-client.mjs 用 package.json 的 version 替换 */
-const ST_VERSION = '0.7.0'
+const ST_VERSION = '0.7.1'
 
 /* 状态胶囊的文案用 getter 延迟取：语言切换后同一次渲染就能拿到新语言，
    调用点仍然只写 meta.label / meta.short */

@@ -1,5 +1,7 @@
 # Skill Tracer
 
+**简体中文** | [English](README.en.md)
+
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
 在 DeepSeek Harness（DSH）的会话标签栏末尾增加一页 **Skill 追踪**，用来观察**本会话**中每一次 skill 运行：它何时开始、走了哪些步骤、每一步调用了什么、花了多久、失败了还是成功了、最后拿到了什么产物。
@@ -126,7 +128,9 @@ Host 侧入口是 `index.js`：它把 `skillTracerProjection` 注册进 `ctx.ses
 ├── icon.svg                 插件图标
 ├── .github/workflows/ci.yml  GitHub Actions：测试 + 产物同步检查
 ├── .gitignore / .gitattributes / .editorconfig
-└── README.md
+├── LICENSE                   MITNC-1.0 许可证正文
+├── README.md                 中文说明
+└── README.en.md              English README
 ```
 
 ## 开发
@@ -154,7 +158,7 @@ npm run preview
 ```
 
 - `fx`：`flow`（默认）、`empty`、`failed`、`outline`、`naked`、`all`、`v2`、`busy`、`degraded`、`loaded`；`real` 需要本地生成的真实夹具。
-- `theme`：`dark`（默认）或 `light`；`lang`：`zh` 或 `en`（默认）。
+- `theme`：`dark`（默认）或 `light`；`lang`：`en`（默认）或 `zh`。
 - `fx=real`：先在本地运行 `npm run fixture`（或 `node scripts/make-fixture.mjs`）生成 `preview/fixture-real.json`。该文件是真实会话快照，**不要提交**。
 
 ### 测试与 CI
@@ -187,7 +191,7 @@ npm run preview
 
 ## 文档
 
-- [docs/DECISIONS.md](docs/DECISIONS.md)：D001–D020 设计决策与取舍，含索引，解释「为什么是现在这样」。
+- [docs/DECISIONS.md](docs/DECISIONS.md)：D001–D021 设计决策与取舍，含索引，解释「为什么是现在这样」。
 - [docs/PLAN.md](docs/PLAN.md)：早期 v1 开发计划（历史存档，字段与交互以 README 和 DECISIONS 为准）。
 - `docs/screenshot-flow.png`、`docs/screenshot-outline.png`、`docs/screenshot-failed.png`：界面截图；`docs/motion-*.png/gif`：动效记录。
 

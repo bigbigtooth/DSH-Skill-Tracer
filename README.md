@@ -21,22 +21,25 @@
 
 ## 环境要求
 
-- 可加载本地 bundle 的 DSH，Web 会话界面包含 `sessionProjections`、`slots`、`sessions`、`locale` 等宿主服务。
+- DSH ≥ 0.2.2-rc.5，Web 会话界面包含 `sessionProjections`、`slots`、`sessions`、`locale` 等宿主服务。
 - Node.js ≥ 22.15，仅构建、测试和回放脚本需要；离线预览另需本机的 `python3`。插件本身没有第三方运行时依赖，也不需要 `npm install`。
 
 ## 安装
 
-在仓库根目录执行，路径请换成你本机的克隆位置：
+重启 DSH 后生效，任选一种：
 
 ```bash
-# 目录软链 / 本地 bundle 安装（改文件后重启 DSH 生效）
+# 从 npm 安装（推荐）
+dsh plugin add dsh-skill-tracer
+
+# 从 GitHub Release 的预打包 tgz 安装（固定版本，不依赖 npm）
+dsh plugin add https://github.com/bigbigtooth/DSH-Skill-Tracer/releases/download/v0.7.0/dsh-skill-tracer-0.7.0.tgz
+
+# 本地目录（开发调试）
 dsh plugin add "$(pwd)"
-# 等价写法：dsh plugin add /path/to/DSH-Skill-Tracer
 ```
 
-也可以在 GUI 中走：**插件 → 安装 bundle → 选择本目录**。安装后重启 DSH，打开任意会话，标签栏最后会出现 **Skill 追踪**。
-
-> 这是本地插件（`private: true`），不发布到 npm；`@local/dsh-skill-tracer` 是它的包名。
+GUI：**插件 → 安装 bundle → 选择本目录**。上架后也可以在 **插件市场** 搜索 **Skill Tracer** 一键安装。重启 DSH，打开任意会话，标签栏最后会出现 **Skill 追踪**。
 
 ## 界面
 

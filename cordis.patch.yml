@@ -2,4 +2,4 @@
 # 插件包只做「插入」：Host 半注册会话投影 skillTracer，Client 半注册会话标签页「Skill 追踪」。
 - insert:
     - id: skill-tracer
-      name: '@local/dsh-skill-tracer'
+      name: dsh-skill-tracer

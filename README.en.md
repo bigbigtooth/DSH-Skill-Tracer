@@ -21,22 +21,25 @@ Adds a **Skill Tracer** page at the end of the session tab bar in DeepSeek Harne
 
 ## Requirements
 
-- DSH with support for loading local bundles; its Web session UI provides the `sessionProjections`, `slots`, `sessions`, `locale`, and other host services.
+- DSH ≥ 0.2.2-rc.5, with a Web session UI that provides `sessionProjections`, `slots`, `sessions`, `locale`, and the other host services.
 - Node.js ≥ 22.15 — needed only for the build, test, and replay scripts; offline preview also needs a local `python3`. The plugin itself has no third-party runtime dependencies and requires no `npm install`.
 
 ## Installation
 
-Run from the repository root, replacing the path with the location of your local clone:
+Restart DSH after installing; pick one:
 
 ```bash
-# Directory/symlink or local bundle installation (restart DSH after file changes)
+# From npm (recommended)
+dsh plugin add dsh-skill-tracer
+
+# From the prebuilt tgz on GitHub Releases (pinned, no npm dependency)
+dsh plugin add https://github.com/bigbigtooth/DSH-Skill-Tracer/releases/download/v0.7.0/dsh-skill-tracer-0.7.0.tgz
+
+# From a local directory (development)
 dsh plugin add "$(pwd)"
-# Equivalent: dsh plugin add /path/to/DSH-Skill-Tracer
 ```
 
-You can also use the GUI: **Plugins → Install bundle → select this directory**. After installation, restart DSH and open any session; **Skill Tracer** appears at the end of the tab bar.
-
-> This is a local plugin (`private: true`), not published to npm; `@local/dsh-skill-tracer` is its package name.
+GUI: **Plugins → Install bundle → select this directory**. Once listed, you can also search **Skill Tracer** in the **plugin market** and install it in one click. Restart DSH and open any session; **Skill Tracer** appears at the end of the tab bar.
 
 ## Interface
 

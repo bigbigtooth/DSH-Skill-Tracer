@@ -96,8 +96,8 @@ run 级另有 `{title, prompt, status, total, defaultNode, edges[], nodes[]}`。
 
 ```
 dsh-skill-tracer/                     # = 当前仓库
-├─ package.json                       # @local/dsh-skill-tracer；dsh.bundle.patch + dsh.client
-├─ cordis.patch.yml                   # - insert: [{ id: skill-tracer, name: '@local/dsh-skill-tracer' }]
+├─ package.json                       # dsh-skill-tracer；dsh.bundle.patch + dsh.client
+├─ cordis.patch.yml                   # - insert: [{ id: skill-tracer, name: dsh-skill-tracer }]
 ├─ index.js                           # Host 入口：inject ['sessionProjections']；apply → register
 ├─ src/
 │  ├─ projection.js                   # 投影定义：schema + init + apply + wire

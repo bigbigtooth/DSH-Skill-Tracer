@@ -1,9 +1,17 @@
 {
-  "name": "@local/dsh-skill-tracer",
+  "name": "dsh-skill-tracer",
   "version": "0.7.0",
-  "private": true,
   "description": "Skill Tracer — 在会话标签页末尾观测本会话每一次 skill 运行的状态与每一步的细节",
   "license": "SEE LICENSE IN LICENSE",
+  "author": "bigbigtooth",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bigbigtooth/DSH-Skill-Tracer.git"
+  },
+  "homepage": "https://github.com/bigbigtooth/DSH-Skill-Tracer#readme",
+  "bugs": {
+    "url": "https://github.com/bigbigtooth/DSH-Skill-Tracer/issues"
+  },
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -13,7 +21,8 @@
   ],
   "type": "module",
   "engines": {
-    "node": ">=22.15"
+    "node": ">=22.15",
+    "dsh": "^0.2.2-rc.5"
   },
   "scripts": {
     "test": "node --test test/*.test.js",

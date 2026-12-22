@@ -12,7 +12,7 @@
 
 import { skillTracerProjection } from './src/projection.js';
 
-export const name = '@local/dsh-skill-tracer';
+export const name = 'dsh-skill-tracer';
 
 /** 只声明用到的服务：投影注册表。 */
 export const inject = ['sessionProjections'];

@@ -29,10 +29,7 @@ Adds a **Skill Tracer** page at the end of the session tab bar in DeepSeek Harne
 Restart DSH after installing; pick one:
 
 ```bash
-# From npm (recommended)
-dsh plugin add dsh-skill-tracer
-
-# From the prebuilt tgz on GitHub Releases (pinned, no npm dependency)
+# From the prebuilt tgz on GitHub Releases (recommended, pinned)
 dsh plugin add https://github.com/bigbigtooth/DSH-Skill-Tracer/releases/download/v0.7.0/dsh-skill-tracer-0.7.0.tgz
 
 # From a local directory (development)

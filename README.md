@@ -29,10 +29,7 @@
 重启 DSH 后生效，任选一种：
 
 ```bash
-# 从 npm 安装（推荐）
-dsh plugin add dsh-skill-tracer
-
-# 从 GitHub Release 的预打包 tgz 安装（固定版本，不依赖 npm）
+# 从 GitHub Release 的预打包 tgz 安装（推荐，固定版本）
 dsh plugin add https://github.com/bigbigtooth/DSH-Skill-Tracer/releases/download/v0.7.0/dsh-skill-tracer-0.7.0.tgz
 
 # 本地目录（开发调试）

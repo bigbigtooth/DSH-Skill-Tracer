@@ -13,7 +13,11 @@ Adds a **Skill Tracer** page at the end of the session tab bar in DeepSeek Harne
 - **Five detail tabs**: Call, Output, Input, Logs, Artifacts — with copy support and artifact preview.
 - **Follows the host**: light/dark theme and Chinese/English UI automatically follow the DSH settings.
 
-![Flow graph for a flow-style SKILL.md](docs/screenshot-flow.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-flow-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshot-flow.png">
+  <img src="docs/screenshot-flow.png" alt="Flow graph for a flow-style SKILL.md">
+</picture>
 
 ## Requirements
 
@@ -193,7 +197,7 @@ Tests use Node's built-in `node:test` and require no test framework installation
 
 - [docs/DECISIONS.md](docs/DECISIONS.md): D001–D021 design decisions and trade-offs, with an index; explains “why things are the way they are”.
 - [docs/PLAN.md](docs/PLAN.md): early v1 development plan (historical archive; README and DECISIONS govern field and interaction details).
-- `docs/screenshot-flow.png`, `docs/screenshot-outline.png`, `docs/screenshot-failed.png`: UI screenshots; `docs/motion-*.png/gif`: motion recordings.
+- `docs/screenshot-flow.png` (light theme), `docs/screenshot-flow-dark.png` (dark theme), `docs/screenshot-outline.png`, `docs/screenshot-failed.png`: UI screenshots; `docs/motion-*.png/gif`: motion recordings.
 
 ## License
 

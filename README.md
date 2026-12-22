@@ -13,7 +13,11 @@
 - **五块详情**：调用、输出、输入、日志、产物；支持复制和产物预览。
 - **跟随宿主**：深浅色主题与中 / 英文界面自动跟随 DSH 设置。
 
-![流程型 SKILL.md 的驱动流程图](docs/screenshot-flow.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-flow-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshot-flow.png">
+  <img src="docs/screenshot-flow.png" alt="流程型 SKILL.md 的驱动流程图">
+</picture>
 
 ## 环境要求
 
@@ -193,7 +197,7 @@ npm run preview
 
 - [docs/DECISIONS.md](docs/DECISIONS.md)：D001–D021 设计决策与取舍，含索引，解释「为什么是现在这样」。
 - [docs/PLAN.md](docs/PLAN.md)：早期 v1 开发计划（历史存档，字段与交互以 README 和 DECISIONS 为准）。
-- `docs/screenshot-flow.png`、`docs/screenshot-outline.png`、`docs/screenshot-failed.png`：界面截图；`docs/motion-*.png/gif`：动效记录。
+- `docs/screenshot-flow.png`（浅色主题）、`docs/screenshot-flow-dark.png`（深色主题）、`docs/screenshot-outline.png`、`docs/screenshot-failed.png`：界面截图；`docs/motion-*.png/gif`：动效记录。
 
 ## 许可证
 

@@ -27,6 +27,7 @@
 | D018 | 顶栏提示「宿主投影 v6 · 请重启 DSH」（v0.6.1） |
 | D019 | 字号与图标整体放大（v0.6.2） |
 | D020 | 连线流动动效恢复：@keyframes 必须放顶层（v0.6.3） |
+| D021 | 采用 MIT + NO CLAUDE（MITNC-1.0）许可证 |
 
 ---
 
@@ -324,3 +325,9 @@
     （demo 原值 .95 / 4.4）。之前压低是因为 keyframes 死了，珠子变成一条不动的虚线，看着像「多画了一条虚线」。
 - 验证：fx=real 9 阶段图 10 条连线全部在流动（两帧像素差 510px，diff bbox 只落在连线所在的 4px 高横条上），
   fx=v2 的 2 个进行中节点 `livePulse` 在跑；`node --check client.js` 通过、37 例单测全绿、回放正常。
+
+## D021 · 采用 MIT + NO CLAUDE（MITNC-1.0）许可证
+- 目标：延续 MIT 的宽松授权，同时不向 Anthropic, PBC 及其关联方、代表其行事的人员，以及其运营的模型、产品或自动化系统授予权利。
+- 采用 [the-shop/mitnc](https://github.com/the-shop/mitnc) 的 `MITNC-1.0` 官方正文（2026-12-19 发布，main `c60939f`）；只把版权行改为 `Copyright (c) 2026 bigbigtooth`。根目录 `LICENSE` 为完整正文，README 给出摘要。
+- 元数据：SPDX 自定义标识符为 `LicenseRef-MITNC-1.0`（并非官方 SPDX 标识符）；按上游指引，`package.json` 的 `license` 写 `SEE LICENSE IN LICENSE`。
+- 注意：该许可对特定实体作限制，不是 OSI 认可的开源许可证，属 source-available；GitHub 会显示为 Other / 自定义许可。

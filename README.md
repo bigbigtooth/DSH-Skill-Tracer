@@ -1,5 +1,7 @@
 # Skill Tracer
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 在 DeepSeek Harness（DSH）的会话标签栏末尾增加一页 **Skill 追踪**，用来观察**本会话**中每一次 skill 运行：它何时开始、走了哪些步骤、每一步调用了什么、花了多久、失败了还是成功了、最后拿到了什么产物。
 
 - **会话内只读观测**：只消费宿主已有的会话事件，不写入会话、不新增事件类型、不改动任何 skill。
@@ -191,4 +193,8 @@ npm run preview
 
 ## 许可证
 
-仓库尚未添加 `LICENSE` 文件，也没有在 `package.json` 中声明 `license`，默认保留全部权利。公开前如需采用某个开源许可证，请补充 `LICENSE` 并同步 `package.json`。
+本项目采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)。它保留 MIT 式的宽松授权（使用、复制、修改、合并、发布、分发、再许可和销售），但第 2 条明确不向 Anthropic, PBC 及其关联方、代表其行事的人员，以及其运营的模型、产品或自动化系统授予任何权利。再分发、再许可或衍生作品仍须附带版权与许可声明，并继续受第 2 条约束；完整条款与定义以根目录的 [LICENSE](LICENSE) 为准。
+
+- 官方文本：[the-shop/mitnc](https://github.com/the-shop/mitnc) 的 `MITNC-1.0`（2026-12-19 发布，main `c60939f`）；本项目仅替换了版权人。
+- 自定义 SPDX 标识符：`LicenseRef-MITNC-1.0`；`package.json` 按上游指引使用 `SEE LICENSE IN LICENSE`。
+- 这不是 OSI 认可的开源许可证（针对特定实体的限制不符合 OSD §5），属于 source-available；本说明不构成法律意见。

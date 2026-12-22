@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Skill Tracer · 预览</title>
+<link rel="stylesheet" href="">
+<style>
+  html, body { height: 100%; margin: 0; background: #0a0c10; }
+  #root { height: 100%; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<pre id="dbg" hidden style="position:fixed;left:0;bottom:0;z-index:9999;margin:0;font:9px monospace;color:#0f0;background:#000;opacity:.85"></pre>
+
+<script src="./vendor/react.production.min.js"></script>
+<script src="./vendor/react-dom.production.min.js"></script>
+<script src="./fixtures.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  const fx = params.get('fx') || 'flow';
+  const theme = params.get('theme') || 'dark';
+  let lang = params.get('lang') === 'zh' ? 'zh' : 'en';
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+
+  let factory = null;
+  window.__ModuleLoader__ = {
+    load(mod) { factory = mod.factory; },
+  };
+
+  const registered = [];
+
+  /* 预览用的最小 locale 门面：字典由 client.js 在 apply 时 register 进来，
+     这里只按 ?lang= 选一份并替换 {name} 占位符。subscribe / revision 让
+     window.__stSetLang('zh') 能像宿主一样「切语言不刷新」地验证重渲染。 */
+  const dicts = { en: {}, zh: {} };
+  const localeListeners = new Set();
+  let localeRevision = 0;
+  const translate = (key, vars) => {
+    const table = dicts[lang] && Object.keys(dicts[lang]).length ? dicts[lang] : dicts.en;
+    const fallback = Object.prototype.hasOwnProperty.call(dicts.en, key) ? dicts.en[key] : key;
+    let text = Object.prototype.hasOwnProperty.call(table, key) ? table[key] : fallback;
+    if (vars) text = text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+    return text;
+  };
+  const locale = {
+    register(namespace, value) {
+      if (value && typeof value === 'object') {
+        if (value.en) dicts.en = value.en;
+        if (value.zh) dicts.zh = value.zh;
+      }
+      localeRevision += 1;
+      return () => {};
+    },
+    bind() { return translate; },
+    getSnapshot() { return { active: lang, locales: Object.keys(dicts), revision: localeRevision }; },
+    subscribe(fn) {
+      localeListeners.add(fn);
+      return () => localeListeners.delete(fn);
+    },
+  };
+  const ctx = {
+    slots: {
+      inject(name, fn) { fn(); },
+      register(options, component) {
+        registered.push({ options, component });
+        return () => {};
+      },
+    },
+    locale,
+  };
+
+  /* 模拟宿主的语言设置：改快照 + 通知订阅者，页面不刷新 */
+  window.__stSetLang = (next) => {
+    lang = next === 'zh' ? 'zh' : 'en';
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    localeRevision += 1;
+    localeListeners.forEach((fn) => fn());
+  };
+
+  window.__boot = () => {
+    const realView = window.FIXTURE_REAL || null;
+    const data = fx === 'real' ? realView : window.FIXTURES[fx] || window.FIXTURES.flow;
+    const mod = factory((name) => {
+      if (name === 'react') return window.React;
+      throw new Error('unexpected require: ' + name);
+    });
+    mod.apply(ctx);
+
+    const entry = registered.find((r) => r.options.id === 'skill-tracer');
+    if (!entry) throw new Error('conversation.view 未注册');
+
+    const View = entry.component;
+    const h = window.React.createElement;
+    window.ReactDOM.createRoot(document.getElementById('root')).render(
+      h(View, {
+        t: translate,
+        sessionId: 'preview',
+        useProjection: (key) => (key === 'skillTracer' ? data : undefined),
+        inspectCall: (callId) => { window.__inspected = { callId }; },
+        inspectRequest: (turn, step) => { window.__inspected = { turn, step }; },
+      }),
+    );
+    if (params.get('dbg')) { setTimeout(() => {
+      document.getElementById('dbg').hidden = false;
+      const sel = ['html', 'body', '#root', '.st-app', '.app', '.workspace', '.canvas-head', '.flow-viewport', '.stage-wrap', '.timeline', '.inspector', '.topbar'];
+      const rows = sel.map((q) => {
+        const el = document.querySelector(q);
+        return q + '=' + (el ? Math.round(el.getBoundingClientRect().height) + 'h/' + Math.round(el.getBoundingClientRect().width) + 'w' : 'none');
+      });
+      const mainEdge = document.querySelector('.edge-lines .edge--main');
+      const flowEdge = document.querySelector('.edge-flows .edge-flow--main');
+      const peek = (el, tag) => el ? tag + '{stroke:' + getComputedStyle(el).stroke + ';dash:' + getComputedStyle(el).strokeDasharray + ';w:' + getComputedStyle(el).strokeWidth + ';op:' + getComputedStyle(el).opacity + ';d:' + (el.getAttribute('d') || '').slice(0, 42) + '}' : tag + '{none}';
+      document.getElementById('dbg').textContent = rows.join(' | ') + ' || ' + peek(mainEdge, 'main') + ' || ' + peek(flowEdge, 'flow');
+    }, 120); }
+    document.documentElement.dataset.booted = '1';
+    document.documentElement.dataset.fx = fx;
+  };
+</script>
+<script src="../client.js"></script>
+<script>
+  // 真实数据 + 合成场景可选：fixture-real.json / fixture-v2.json 存在时注入
+  Promise.all([
+    fetch('./fixture-real.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetch('./fixture-v2.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  ])
+    .then(([real, v2]) => {
+      window.FIXTURE_REAL = real;
+      window.FIXTURE_V2 = v2;
+      if (v2) Object.assign(window.FIXTURES, v2);
+    })
+    .catch(() => {})
+    .finally(() => window.__boot());
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Skill Tracer · remount 复现</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #0a0c10; }
+  #host { height: 100%; }
+</style>
+</head>
+<body>
+<div id="host"></div>
+<pre id="out"></pre>
+<script src="./vendor/react.production.min.js"></script>
+<script src="./vendor/react-dom.production.min.js"></script>
+<script src="./fixtures.js"></script>
+<script>
+  window.__errors = [];
+  window.addEventListener('error', (e) => window.__errors.push('error: ' + (e.message || e.error)));
+  window.addEventListener('unhandledrejection', (e) => window.__errors.push('rejection: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)));
+  const origError = console.error;
+  console.error = function (...args) { window.__errors.push('console.error: ' + args.map(String).join(' ')); origError.apply(console, args); };
+
+  let factory = null;
+  window.__ModuleLoader__ = { load(mod) { factory = mod.factory; } };
+
+  const dicts = { en: {}, zh: {} };
+  let localeRevision = 0;
+  const localeListeners = new Set();
+  const translate = (key, vars) => {
+    const table = dicts.en && Object.keys(dicts.en).length ? dicts.en : {};
+    let text = Object.prototype.hasOwnProperty.call(table, key) ? table[key] : key;
+    if (vars) text = text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+    return text;
+  };
+  const locale = {
+    register(ns, value) { if (value && value.en) dicts.en = value.en; if (value && value.zh) dicts.zh = value.zh; localeRevision += 1; return () => {}; },
+    bind() { return translate; },
+    getSnapshot() { return { active: 'en', locales: ['en'], revision: localeRevision }; },
+    subscribe(fn) { localeListeners.add(fn); return () => localeListeners.delete(fn); },
+  };
+  const registered = [];
+  const ctx = {
+    slots: { inject(name, fn) { fn(); }, register(options, component) { registered.push({ options, component }); return () => {}; } },
+    locale,
+  };
+
+  const root = document.getElementById('host');
+  let data = null;
+  let View = null;
+  let mounted = 0;
+
+  function measure(tag) {
+    const app = document.querySelector('.st-app');
+    const appBox = app ? app.getBoundingClientRect() : null;
+    return {
+      tag,
+      hostHtml: root.innerHTML.length,
+      stApp: document.querySelectorAll('.st-app').length,
+      appH: appBox ? Math.round(appBox.height) : null,
+      appW: appBox ? Math.round(appBox.width) : null,
+      loading: document.querySelectorAll('.loading-state').length,
+      runs: document.querySelectorAll('.run-item').length,
+      graph: document.querySelectorAll('.flow-stage').length,
+      errors: window.__errors.slice(),
+    };
+  }
+
+  window.__mount = () => {
+    const h = window.React.createElement;
+    mounted += 1;
+    window.__root = window.ReactDOM.createRoot(root);
+    window.__root.render(h(View, {
+      t: translate,
+      sessionId: 'preview',
+      useProjection: (key) => (key === 'skillTracer' ? data : undefined),
+      inspectCall: () => {},
+      inspectRequest: () => {},
+    }));
+    return mounted;
+  };
+  window.__unmount = () => {
+    try { window.__root.unmount(); return 'ok'; } catch (err) { return 'throw: ' + (err && (err.stack || err.message || String(err))); }
+  };
+
+  window.__report = (tag) => measure(tag);
+
+  window.__start = async (fx) => {
+    data = fx === 'real' ? window.FIXTURE_REAL : (window.FIXTURES[fx] || window.FIXTURES.flow);
+    const mod = factory((name) => { if (name === 'react') return window.React; throw new Error('unexpected require ' + name); });
+    mod.apply(ctx);
+    const entry = registered.find((r) => r.options.id === 'skill-tracer');
+    View = entry.component;
+    return { fx, hasData: !!data, runs: data && data.runs ? data.runs.length : null };
+  };
+</script>
+<script src="../client.js"></script>
+</body>
+</html>

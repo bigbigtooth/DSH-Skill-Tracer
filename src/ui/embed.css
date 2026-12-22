@@ -1,0 +1,413 @@
+/* ------------------------------------------------------------------ *
+ * Skill Tracer · 宿主嵌入层
+ * demo 是整页应用（100vh / fixed 抽屉 / fixed scrim），搬进会话标签页后
+ * 必须收回容器内；另外补几个 demo 用 JS 拼出来、原本没有独立 class 的块。
+ * ------------------------------------------------------------------ */
+
+.st-app {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  font-family: var(--font-sans, inherit);
+}
+.st-app .app { flex: 1 1 auto; width: auto; min-width: 0; height: 100%; }
+.st-app .workspace { min-height: 0; }
+.st-app .main { min-height: 0; }
+.st-app .flow-viewport { min-height: 0; }
+.st-app .stage-wrap { min-height: 0; }
+.st-app .sidebar { min-height: 0; }
+.st-app .workspace { min-height: 0; }
+/* 详情 = 右侧抽屉（与 demo 同款）：从画布右侧滑出，浮在画布之上，
+   不占栅格、不推挤画布；关闭时整体滑出并隐藏。宽度由组件内联 style 决定（默认 672，可拖把手改）。 */
+.st-app .inspector {
+  position: absolute;
+  top: 60px;
+  right: 0;
+  bottom: 0;
+  z-index: 70;
+  width: min(672px, calc(100% - 72px));
+  max-width: 100%;
+  height: auto;
+  transform: translateX(103%);
+  visibility: hidden;
+  transition: transform .28s var(--ease), visibility 0s linear .28s;
+  box-shadow: var(--drawer-shadow);
+}
+.st-app .inspector.is-open {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform .28s var(--ease), visibility 0s linear 0s;
+}
+/* 顶栏在窄容器里收缩：文字按钮退化成图标 */
+.st-app .topbar { min-width: 0; gap: 8px; }
+.st-app .tb-context { min-width: 0; overflow: hidden; }
+.st-app .tb-line { min-width: 0; overflow: hidden; }
+.st-app .tb-skill { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-app .tb-run { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-app .tb-actions { flex: none; }
+.st-app .canvas-panel.is-hidden { display: none; }
+/* 窄容器（< 900px，由组件测量挂 is-narrow）：抽屉带遮罩、顶栏文字按钮退化成图标 */
+.st-app.is-narrow .btn-label { display: none; }
+.st-app.is-narrow .tb-run { display: none; }
+.st-app.is-narrow .btn.is-compact { padding-left: 8px; padding-right: 8px; }
+.st-app.is-narrow .inspector { top: 56px; width: min(672px, calc(100% - 16px)); }
+/* 抽屉遮罩：demo 里是 fixed 全屏，这里收回宿主容器内 */
+.st-app .scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 65;
+  background: var(--scrim);
+}
+.st-app .scrim[hidden] { display: none; }
+/* 拖把手改宽度时，全局禁选、鼠标统一成 col-resize */
+body.is-resizing, body.is-resizing * { cursor: col-resize !important; -webkit-user-select: none !important; user-select: none !important; }
+.st-app .flow-viewport { outline: none; }
+.st-app .insp-scroll { max-height: none; padding: 0 24px 28px; }
+/* 步骤详情的输入 / 输出（D017）：文字完整渲染、不截断，可视高度封在 10 行，
+   超出的部分在框内滚动。10 行 = 行高 1.62em × 10 + 上下 padding 20 + 边框 2，
+   与 .call-code 的 11.5px / 1.62 排版对齐。 */
+.st-app .code-wrap { min-width: 0 }
+.st-app .code-wrap .call-code {
+  max-height: calc(1.62em * 10 + 22px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-rail) transparent;
+}
+.st-app .code-wrap .call-code:focus-visible { outline: 2px solid var(--sky); outline-offset: 1px }
+/* 「展开全部」只临时放高限高，不改变「默认 10 行」的规则 */
+.st-app .code-wrap.is-open .call-code { max-height: min(56vh, 560px) }
+.st-app .code-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: color .18s, border-color .18s;
+}
+.st-app .code-more:hover { color: var(--text); border-color: var(--line-strong) }
+.st-app .code-more-ico { transform: rotate(90deg); transition: transform .18s }
+.st-app .code-more-ico.is-open { transform: rotate(-90deg) }
+/* demo 把画布 SVG 写死成 1068×528，而图是动态尺寸：交给 viewBox 自己缩放 */
+.st-app .edge-layer { width: 100%; height: 100%; }
+.st-app .tl-bar { min-width: 4px; }
+.st-app .edge { opacity: .82; }
+/* 连线上流动的珠子：接近 demo 的 .95 / 4.4（之前降到 .5/3.2 是为了压住一版「不动的虚线」） */
+.st-app .edge-flow { opacity: .9; stroke-width: 4.2; }
+.st-app .timeline { flex: 0 0 auto; }
+@media (max-width: 860px) { .st-app .insp-scroll { padding-left: 18px; padding-right: 18px; } }
+
+/* 内联补充块 */
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.insp-blocks { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.insp-block { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.filter-chip.is-static { cursor: default; }
+.filter-chip.is-static:hover { border-color: var(--line); color: var(--text-2); background: var(--panel-2); }
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.loading-state p { margin: 0; }
+.artifact-list { display: flex; flex-direction: column; gap: 8px; }
+.artifact-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--call-bg);
+  color: var(--text-2);
+}
+.artifact-row .ico { flex: none; color: var(--text-3); }
+.artifact-path {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: 500 11.5px/1.5 var(--font-mono);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.artifact-row .btn { flex: none; }
+.node-layer .node { text-align: left; }
+.node-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.node--start .node-title,
+.node--end .node-title { -webkit-line-clamp: 1; }
+
+/* 画布：真失败（failed / interrupted）仍用居中红框浮窗，可关闭、不占画布高度；
+   同时给画布行一个下限，避免任何宿主布局把步骤图压成 0 高 */
+/* 三行：标题 / 可选的「完成（有报错）」提示条 / 流程图。
+   提示条不渲染时第二行塌成 0，流程图仍然占满剩下的高度。 */
+.st-app .canvas-panel {
+  position: relative;
+  grid-template-rows: auto auto minmax(240px, 1fr);
+}
+.st-app .canvas-panel > .flow-viewport {
+  grid-row: 3;
+  min-height: 240px;
+  height: auto;
+}
+.st-app .run-modal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 8;
+  width: min(580px, calc(100% - 56px));
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--coral);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 22px 56px -16px rgba(0, 0, 0, .62), 0 0 0 1px rgba(0, 0, 0, .25);
+  overflow: hidden;
+}
+.st-app .run-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 9px 14px;
+  border-bottom: 1px solid var(--coral-line);
+  background: var(--coral-soft);
+}
+.st-app .run-modal-ico { flex: none; color: var(--coral); }
+.st-app .run-modal-head strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--coral);
+}
+.st-app .run-modal-close { flex: none; }
+.st-app .run-modal-scroll { max-height: min(300px, 34vh); overflow: auto; padding: 10px 14px; }
+.st-app .run-modal-scroll pre {
+  margin: 0;
+  font: 400 11.5px/1.6 var(--font-mono);
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.st-app .run-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--panel-2);
+}
+.st-app .run-modal-ok { background: var(--coral); color: #fff; }
+.st-app .run-modal-ok:hover { background: var(--coral); filter: brightness(1.06); }
+/* 完成但途中有报错：标题下方的一条琥珀色提示（不弹红框、不盖住流程图节点） */
+.st-app .run-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 8px 12px 0;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid var(--amber-line);
+  border-radius: 10px;
+  background: var(--amber-soft);
+  cursor: default;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.st-app .run-notice-ico { flex: none; margin-top: 1px; color: var(--amber-fg); }
+.st-app .run-notice-body { flex: 1 1 auto; min-width: 0; }
+.st-app .run-notice-body strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--amber-fg);
+}
+.st-app .run-notice-body p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.st-app .run-notice-pre {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  max-height: 46px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  font: 400 10.5px/1.55 var(--font-mono);
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.st-app .run-notice-foot { flex: none; display: flex; align-items: center; gap: 6px; }
+.st-app .run-notice-close { flex: none; }
+/* 图例里「完成（有报错）」用琥珀色空心圈，和「进行中」的实心点区分开 */
+.st-app .legend-dot--degraded {
+  width: 8px;
+  height: 8px;
+  background: var(--amber-soft);
+  border: 1.5px solid var(--amber);
+}
+.st-app .is-spinning { animation: st-spin .9s linear infinite; }
+@keyframes st-spin { to { transform: rotate(360deg); } }
+/* 版本不一致提示（D018）：宿主主进程还跑着旧版投影时，顶栏亮一颗琥珀色小标，
+   鼠标悬停说明「为什么还是截断的」以及该怎么修。 */
+.st-app .ver-chip--warn {
+  border-color: var(--amber-line);
+  background: var(--amber-soft);
+  color: var(--amber-fg);
+  font-weight: 600;
+  cursor: help;
+}
+
+/* 字号整体放大（D019）：ui.css 由 demo 生成、不能手改，放大口径全部收敛在这里。
+   前缀写成 .st-app.st-app 是为了压过 ui.css 里 .st-app 下嵌套选择器的优先级（同优先级靠顺序也能赢，
+   但抽屉/时间轴里有更深的一层嵌套，这里统一抬高一级，避免以后生成 ui.css 时顺序变化翻车）。 */
+
+/* ---- 侧栏 ---- */
+.st-app.st-app .brand-name { font-size: 21px; }
+.st-app.st-app .brand-sub { font-size: 10px; }
+.st-app.st-app .eyebrow { font-size: 11.5px; }
+.st-app.st-app .demo-tag { font-size: 10.5px; }
+.st-app.st-app .agent-info strong { font-size: 14.5px; }
+.st-app.st-app .agent-info span { font-size: 12.5px; }
+.st-app.st-app .agent-state { font-size: 12px; }
+.st-app.st-app .skill-info strong { font-size: 15.5px; }
+.st-app.st-app .history-title h2 { font-size: 16px; }
+.st-app.st-app .filter-chip { font-size: 13px; }
+.st-app.st-app .run-title { font-size: 14.5px; }
+.st-app.st-app .run-meta { font-size: 11px; }
+.st-app.st-app .run-time { font-size: 11px; }
+.st-app.st-app .history-empty strong { font-size: 15px; }
+.st-app.st-app .history-empty p { font-size: 13.5px; }
+.st-app.st-app .sidebar-foot { font-size: 12px; }
+.st-app.st-app .brand-logo { width: 38px; height: 38px; }
+
+/* ---- 顶栏 ---- */
+.st-app.st-app .pill { font-size: 11.5px; }
+.st-app.st-app .btn { font-size: 13.5px; }
+.st-app.st-app .btn--small { font-size: 12.5px; }
+.st-app.st-app .tb-skill { font-size: 15.5px; }
+.st-app.st-app .tb-run { font-size: 12.5px; }
+.st-app.st-app .ver-chip { font-size: 10.5px; }
+.st-app.st-app .ch-title h1 { font-size: 15px; }
+.st-app.st-app .ch-title p { font-size: 11px; }
+.st-app.st-app .toggle-btn { font-size: 12.5px; }
+
+/* ---- 画布 ---- */
+.st-app.st-app .edge-label text { font-size: 11.5px; }
+.st-app.st-app .node-index { font-size: 10px; }
+.st-app.st-app .node-title { font-size: 15.5px; }
+.st-app.st-app .node-meta { font-size: 10px; }
+.st-app.st-app .node--start .node-title,
+.st-app.st-app .node--end .node-title { font-size: 15px; }
+.st-app.st-app .node--decision .node-title { font-size: 14px; }
+.st-app.st-app .node--decision .node-meta { font-size: 9.5px; }
+.st-app.st-app .canvas-legend { font-size: 11.5px; }
+
+/* ---- 时间轴：行高一起抬，否则放大后字会顶到相邻行 ---- */
+.st-app.st-app .tl-body { grid-template-columns: 102px minmax(0, 1fr); }
+.st-app.st-app .tl-label { height: 16px; line-height: 16px; font-size: 12.5px; }
+.st-app.st-app .tl-row { height: 16px; }
+.st-app.st-app .tl-bar { top: 4px; height: 8px; }
+
+/* ---- 右栏抽屉 ---- */
+.st-app.st-app .insp-stage { font-size: 11px; }
+.st-app.st-app .insp-title { font-size: 24px; }
+.st-app.st-app .insp-summary { font-size: 15px; }
+.st-app.st-app .insp-stat .k { font-size: 10px; }
+.st-app.st-app .insp-stat .v { font-size: 13.5px; }
+.st-app.st-app .branch-note p { font-size: 13px; }
+.st-app.st-app .insp-tab { font-size: 14px; }
+.st-app.st-app .tab-count { font-size: 10px; }
+.st-app.st-app .panel-label { font-size: 12px; }
+.st-app.st-app .copy-btn { font-size: 11.5px; }
+.st-app.st-app .attempt-btn { font-size: 12px; }
+.st-app.st-app .code-block { font-size: 13px; }
+.st-app.st-app .call-code { font-size: 12.5px; }
+.st-app.st-app .output-text { font-size: 14px; }
+.st-app.st-app .insp-note { font-size: 13px; }
+.st-app.st-app .call-summary-meta { font-size: 11.5px; }
+.st-app.st-app .call-attempt { font-size: 12px; }
+.st-app.st-app .call-attempt-dot { width: 8px; height: 8px; }
+.st-app.st-app .call-kind { height: 24px; font-size: 11.5px; }
+.st-app.st-app .call-head-right { font-size: 11px; }
+.st-app.st-app .call-status { font-size: 10px; }
+.st-app.st-app .call-name { font-size: 12.5px; }
+.st-app.st-app .call-io-label { font-size: 11.5px; }
+.st-app.st-app .kv dt { font-size: 10.5px; }
+.st-app.st-app .kv dd { font-size: 14.5px; }
+.st-app.st-app .kv dd.is-mono { font-size: 12.5px; }
+.st-app.st-app .log-line { font-size: 12.5px; }
+.st-app.st-app .log-lvl { min-width: 32px; font-size: 9.5px; }
+.st-app.st-app .empty-state strong { font-size: 15px; }
+.st-app.st-app .empty-state p { font-size: 13.5px; }
+.st-app.st-app .code-more { font-size: 11.5px; }
+.st-app.st-app .legend-item { font-size: 11.5px; }
+
+/* ---- embed 层自有文案 ---- */
+.st-app .loading-state { font-size: 13px; }
+.st-app .artifact-path { font-size: 12.5px; }
+.st-app .run-modal-head strong { font-size: 13.5px; }
+.st-app .run-modal-scroll pre { font-size: 12.5px; }
+.st-app .run-notice-body strong { font-size: 13px; }
+.st-app .run-notice-body p { font-size: 12px; }
+.st-app .run-notice-pre { font-size: 11.5px; }
+
+/* ---- 关键帧必须放在顶层（D020）----
+ * ui.css 是生成文件，把整份 demo CSS 包进了 `.st-app { ... }`。CSS 嵌套只允许条件组规则
+ * （@media / @supports），**嵌套的 @keyframes 会被浏览器整块丢弃**：名字能写、动画不跑。
+ * 表现就是「方框之间的连线不流动、进行中的节点不呼吸、活动时间轴不闪」。
+ * scripts/build-ui-css.mjs 已修成把 keyframes 提到顶层；在 ui.css 重新生成之前，
+ * 这里补一份顶层定义兜底（内容与 ui.css 里那几块一致，重复定义无害）。 */
+@keyframes dashFlow { to { stroke-dashoffset: -20; } }
+@keyframes edgeFlow { to { stroke-dashoffset: -18; } }
+@keyframes legendFlow { from { transform: translateX(-6px); } to { transform: translateX(15px); } }
+@keyframes livePulse {
+  0% { transform: scale(1); opacity: .72; }
+  70% { transform: scale(1.045); opacity: 0; }
+  100% { transform: scale(1.045); opacity: 0; }
+}
+@keyframes diamondPulse {
+  0% { opacity: .8; stroke-width: 1.3; }
+  70% { opacity: 0; stroke-width: 5.5; }
+  100% { opacity: 0; stroke-width: 5.5; }
+}
+@keyframes barBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .55; }
+}

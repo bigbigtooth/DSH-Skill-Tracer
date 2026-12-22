@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>css check</title>
+<link rel="stylesheet" href="../src/ui/ui.css">
+<style>html,body{margin:0;height:100%;background:#1a1a1a}</style>
+</head><body>
+<div class="st-app" data-theme="dark">
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo"></div>
+        <div class="brand-text"><span class="brand-name">溯光</span><span class="brand-sub">SKILL TRACER</span></div>
+      </div>
+      <section class="agent-card">
+        <div class="eyebrow-row"><span class="eyebrow">当前 Agent</span><span class="demo-tag">演示数据</span></div>
+        <div class="agent-row"><span class="agent-avatar">A</span>
+          <span class="agent-info"><strong>Atlas</strong><span>设计研发工作区</span></span>
+          <span class="agent-state"><span class="live-dot"></span>在线</span></div>
+      </section>
+      <section class="skill-card">
+        <span class="skill-mark">◈</span>
+        <div class="skill-info"><span class="eyebrow">正在观测的技能</span><strong>品牌基因提取</strong>
+          <span class="skill-ver">brand-extract · 实测 → 综合 → 注册</span></div>
+      </section>
+      <div class="history-head"><div class="history-title"><span class="eyebrow">调用历史</span><h2>本 Agent 的运行</h2></div><span class="count-badge">2 次</span></div>
+      <div class="history-filters"><button class="filter-chip" aria-pressed="true">全部 <span>2</span></button>
+        <button class="filter-chip" aria-pressed="false">成功 <span>1</span></button>
+        <button class="filter-chip" aria-pressed="false">需关注 <span>1</span></button></div>
+      <div class="history-scroll od-scroll">
+        <button class="run-item" aria-current="true">
+          <span class="run-top"><span class="pill pill--success">成功</span><span class="run-time">14:32</span></span>
+          <span class="run-title">Anthropic · 官网品牌套件</span>
+          <span class="run-meta">7 步 · 12.4s · 1 跳过</span>
+        </button>
+        <button class="run-item"><span class="run-top"><span class="pill pill--coral">失败</span><span class="run-time">17:45</span></span>
+          <span class="run-title">Nike · 官网品牌套件</span><span class="run-meta">4 步 · 4.1s · 1 失败</span></button>
+      </div>
+      <div class="sidebar-foot">仅展示本会话的 skill 调用</div>
+    </aside>
+    <header class="topbar">
+      <div class="tb-context"><div class="tb-line"><span class="tb-skill">brand-extract</span><span class="ver-chip">内置技能</span></div>
+        <span class="tb-run">Anthropic · 官网品牌套件</span></div>
+      <div class="tb-actions"><span class="pill pill--success">运行成功</span>
+        <button class="btn btn--primary">重放执行</button></div>
+    </header>
+    <main class="workspace">
+      <section class="canvas-panel">
+        <div class="canvas-head"><div class="ch-title"><span class="ch-icon">◈</span>
+          <div><h1>执行流程图</h1><p>7 步已执行 · 1 步跳过</p></div></div>
+          <div class="ch-controls"><button class="toggle-btn" aria-pressed="true">聚焦链路</button></div></div>
+        <div class="flow-viewport">
+          <div class="stage-wrap"><div class="flow-stage" style="width:1068px;height:528px">
+            <div class="node-layer">
+              <button class="node node--success is-selected" style="left:18px;top:220px;width:132px;height:68px">
+                <span class="node-content"><span class="node-top"><span class="node-index">01</span><span class="node-state">✓</span></span>
+                  <span class="node-title">接收任务</span><span class="node-meta">0.6s</span></span></button>
+              <button class="node node--success" style="left:198px;top:220px;width:132px;height:68px">
+                <span class="node-content"><span class="node-top"><span class="node-index">02</span><span class="node-state">✓</span></span>
+                  <span class="node-title">确认目标与链路</span><span class="node-meta">1.2s</span></span></button>
+              <button class="node node--skipped" style="left:378px;top:340px;width:132px;height:68px">
+                <span class="node-content"><span class="node-top"><span class="node-index">03</span><span class="node-state">–</span></span>
+                  <span class="node-title">公开知识回退</span><span class="node-meta">未执行</span></span></button>
+            </div>
+          </div></div>
+          <div class="canvas-legend"><span class="legend-item"><span class="legend-dot legend-dot--success"></span>成功</span>
+            <span class="legend-item"><span class="legend-dot legend-dot--skip"></span>未执行</span></div>
+        </div>
+      </section>
+      <section class="timeline">
+        <div class="tl-head"><div class="tl-title"><span class="eyebrow">执行时间轴</span><span class="tl-total">总耗时 12.4s</span></div></div>
+        <div class="tl-body"><div class="tl-labels"><button class="tl-label">接收任务</button><button class="tl-label">确认目标与链路</button></div>
+          <div class="tl-tracks"><div class="tl-row"><button class="tl-bar" style="left:0%;width:5%"></button></div>
+            <div class="tl-row"><button class="tl-bar" style="left:6%;width:12%"></button></div></div></div>
+      </section>
+    </main>
+    <aside class="inspector is-open">
+      <div class="insp-head"><span class="eyebrow">步骤详情</span></div>
+      <div class="insp-scroll od-scroll"><div class="insp-stage">brand-extract / 03</div>
+        <div class="insp-title-row"><h2 class="insp-title">快照与取源</h2><span class="pill pill--success">成功</span></div>
+        <p class="insp-summary">抓取官网并生成快照。</p>
+        <div class="insp-stats"><div class="insp-stat"><span class="k">耗时</span><span class="v">2.6s</span></div>
+          <div class="insp-stat"><span class="k">TOKENS IN</span><span class="v">1,240</span></div>
+          <div class="insp-stat"><span class="k">TOKENS OUT</span><span class="v">386</span></div></div>
+        <div class="insp-tabs" role="tablist"><button class="insp-tab" aria-selected="true" role="tab">调用 <span class="tab-count">3</span></button>
+          <button class="insp-tab" role="tab">输出 <span class="tab-count">12</span></button></div>
+        <div class="insp-panel"><div class="call-summary"><span class="panel-label">工具调用 3 次</span><span class="call-summary-meta">共 2.1s</span></div>
+          <div class="call-list"><div class="call-card call-card--mint"><div class="call-head"><span class="call-kind call-kind--mint">工具调用</span>
+            <span class="call-head-right"><span class="call-dur">0.8s</span><span class="call-status">成功</span></span></div>
+            <code class="call-name">browser_open</code>
+            <div class="call-io"><div class="call-io-head"><span class="call-io-label">输入</span><button class="copy-btn">复制</button></div>
+              <pre class="code-block call-code"><code>{ "url": "https://anthropic.com" }</code></pre></div></div></div></div>
+      </div>
+    </aside>
+  </div>
+</div>
+</body></html>

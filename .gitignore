@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+
+# Dependencies / caches
+node_modules/
+coverage/
+*.log
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Real session fixture: contains local paths and conversation content.
+# Regenerate locally with: node scripts/make-fixture.mjs
+preview/fixture-real*.json
+
+# Editors
+.idea/
+.vscode/
+*.swp

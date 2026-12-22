@@ -118,13 +118,11 @@ Host 侧入口是 `index.js`：它把 `skillTracerProjection` 注册进 `ctx.ses
 │   └── ui/{ui.css,embed.css} 样式（作用域 .st-app）
 ├── scripts/
 │   ├── build-client.mjs      client.src + CSS + 字典 → client.js
-│   ├── build-ui-css.mjs      demo 样式 → src/ui/ui.css
 │   ├── replay.mjs            用真实会话日志离线回放数据层
 │   ├── make-fixture.mjs      从真实日志 / 合成场景导出预览夹具
 │   └── lib/session-logs.mjs  查找 ~/.dsh/sessions 日志、解压 .zstd、读取事件
 ├── test/                     Node 内置测试：model / skilldoc / i18n
 ├── preview/                  浏览器离线预览（app.html、夹具、vendor React）
-├── demo/                     原始静态演示（ui.css 的上游样式）
 ├── docs/                     截图、设计取舍（DECISIONS.md）、历史计划（PLAN.md）
 ├── locale/{en,zh}.json      插件管理页的名称 / 描述（与界面字典不同）
 ├── package.json             包元数据与 npm scripts
@@ -145,13 +143,12 @@ Host 侧入口是 `index.js`：它把 `skillTracerProjection` 注册进 `ctx.ses
 |---|---|
 | `npm test` | 运行 `node --test test/*.test.js`（当前 45 个用例，覆盖 model / skilldoc / i18n） |
 | `npm run build` | 从 `client.src/*.js`、CSS 与字典生成 `client.js`（带版本号与 banner） |
-| `npm run build:css` | 从 `demo/skill-tracer-demo.html` 抽取样式并作用域化，写回 `src/ui/ui.css` |
 | `npm run replay` | 取 `~/.dsh/sessions` 最近一个会话日志回放，打印 runs / steps；`-- <sessionId>` 选会话，`--json` 出完整视图 |
 | `npm run replay -- --file <path>` | 直接回放指定的 `.jsonl` / `.jsonl.zstd` 日志（也可用 `node scripts/replay.mjs ...`） |
 | `npm run fixture` | 从本机最近会话导出 `preview/fixture-real.json`（已 gitignore）；可传 `<sessionId>`、`--file <path>`、`--v2-only` |
 | `npm run preview` | 在 8902 端口起静态服务器，打开离线预览 |
 
-**构建约定**：`client.js` 与 `src/ui/ui.css` 都是生成物，不要手工修改；改 `client.src/` 后跑 `npm run build`。CI 会依次执行 `npm test` 和 `npm run build`，并用 `git diff --exit-code -- client.js` 检查产物是否与源码同步。
+**构建约定**：`client.js` 是生成物，不要手工修改；`client.src/`、`src/ui/*.css` 与界面字典是源文件，改动后跑 `npm run build`。CI 会依次执行 `npm test` 和 `npm run build`，并用 `git diff --exit-code -- client.js` 检查产物是否与源码同步。
 
 ### 离线预览（无需启动 DSH）
 

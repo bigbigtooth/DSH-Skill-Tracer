@@ -118,13 +118,11 @@ One skill invocation is one run. A run's window opens at the invocation and ends
 │   └── ui/{ui.css,embed.css} Styles (scoped to .st-app)
 ├── scripts/
 │   ├── build-client.mjs      client.src + CSS + dictionaries → client.js
-│   ├── build-ui-css.mjs      demo styles → src/ui/ui.css
 │   ├── replay.mjs            Offline replay of the data layer from real session logs
 │   ├── make-fixture.mjs      Exports preview fixtures from real logs / synthetic scenarios
 │   └── lib/session-logs.mjs  Finds ~/.dsh/sessions logs, decompresses .zstd, reads events
 ├── test/                     Node built-in tests: model / skilldoc / i18n
 ├── preview/                  Browser offline preview (app.html, fixtures, vendored React)
-├── demo/                     Original static demo (source for the ui.css styles)
 ├── docs/                     Screenshots, design decisions (DECISIONS.md), archived plan (PLAN.md)
 ├── locale/{en,zh}.json       Plugin-manager name / description (separate from UI dictionaries)
 ├── package.json              Package metadata and npm scripts
@@ -145,13 +143,12 @@ The project has no runtime or development dependencies; after cloning, run Node 
 |---|---|
 | `npm test` | Runs `node --test test/*.test.js` (currently 45 tests covering model / skilldoc / i18n) |
 | `npm run build` | Generates `client.js` from `client.src/*.js`, CSS, and dictionaries (with version and banner) |
-| `npm run build:css` | Extracts styles from `demo/skill-tracer-demo.html`, scopes them, and writes them back to `src/ui/ui.css` |
 | `npm run replay` | Replays the most recent session log under `~/.dsh/sessions` and prints runs / steps; `-- <sessionId>` selects a session and `--json` outputs the full view |
 | `npm run replay -- --file <path>` | Directly replays the specified `.jsonl` / `.jsonl.zstd` log (also via `node scripts/replay.mjs ...`) |
 | `npm run fixture` | Exports `preview/fixture-real.json` from the most recent local session (gitignored); accepts `<sessionId>`, `--file <path>`, and `--v2-only` |
 | `npm run preview` | Starts a static server on port 8902 and opens the offline preview |
 
-**Build convention**: `client.js` and `src/ui/ui.css` are generated files; do not edit them by hand. After changing `client.src/`, run `npm run build`. CI runs `npm test` and `npm run build` in sequence, then uses `git diff --exit-code -- client.js` to confirm the bundle is in sync with its sources.
+**Build convention**: `client.js` is generated; do not edit it by hand. `client.src/`, `src/ui/*.css`, and the UI dictionaries are source files — run `npm run build` after changing them. CI runs `npm test` and `npm run build` in sequence, then uses `git diff --exit-code -- client.js` to confirm the bundle is in sync with its sources.
 
 ### Offline preview (no DSH required)
 

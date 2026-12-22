@@ -11,7 +11,7 @@ const PAD = 26
 const OUTLINE_W = 460
 
 /* 画布设计宽度：布局永远按这个宽度算（layoutMetrics 在 >=980 时给出 nodeW 168 / gapX 56 / cap 5，
-   即一行 5 个节点，与 demo 的定尺寸舞台一致），实际显示大小全部交给缩放 / 平移 */
+   即一行 5 个节点，与早期原型的定尺寸舞台一致），实际显示大小全部交给缩放 / 平移 */
 const STAGE_W = 1116
 const STAGE_H = 528
 const ZOOM_MIN = 0.3
@@ -343,7 +343,7 @@ function clampNum(v, lo, hi) {
 
 /* 画布控制器：状态 + 纯 DOM 变换（不走 React 状态，拖动 / 滚轮时零重渲染）。
    viewport / stage / readout 由 GraphView 与 canvas-head 挂上来。
-   公式与 demo.html 一致：clampPan / fit / setZoom(anchor)。 */
+   公式与早期原型一致：clampPan / fit / setZoom(anchor)。 */
 function createCanvasController() {
   const state = { zoom: 1, panX: 0, panY: 0, userAdjusted: false }
   const ctl = {

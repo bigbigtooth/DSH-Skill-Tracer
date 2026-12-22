@@ -1,6 +1,6 @@
 /* ------------------------------------------------------------------ *
  * Skill Tracer · UI
- * 参照 demo 的信息结构与设计语言：侧栏运行历史 + 顶栏 + 画布 + 时间轴 + 详情抽屉
+ * 参照早期原型的信息结构与设计语言：侧栏运行历史 + 顶栏 + 画布 + 时间轴 + 详情抽屉
  * ------------------------------------------------------------------ */
 
 const TABS = [
@@ -608,7 +608,7 @@ function GraphView(props) {
   const blankRef = React.useRef(props.onBlank)
   blankRef.current = props.onBlank
   const useIso = React.useLayoutEffect || React.useEffect
-  /* 舞台尺寸固定（设计宽度 STAGE_W），显示大小全部交给缩放/平移 —— 与 demo 的定尺寸舞台一致 */
+  /* 舞台尺寸固定（设计宽度 STAGE_W），显示大小全部交给缩放/平移 —— 与早期原型的定尺寸舞台一致 */
   /* 语言切换后 layoutRun 生成的节点标题 / meta 要重算：t 引用稳定，靠 locale revision 触发 */
   const graph = React.useMemo(() => layoutRun(props.run, STAGE_W), [props.run, props.t, props.localeRev])
 

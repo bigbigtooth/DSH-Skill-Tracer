@@ -1,6 +1,6 @@
-/* 由 scripts/build-ui-css.mjs 从 demo/skill-tracer-demo.html 生成，请勿手改。
+/* Skill Tracer 基础样式（作用域 .st-app），由早期静态原型的样式整理而来，现直接维护。
  * 全部规则锁在 .st-app 作用域内；令牌用 .st-app 自身承载（& = .st-app）。
- * 重新生成：node scripts/build-ui-css.mjs
+ * 修改后运行 npm run build，把 ui.css 与 embed.css 一起嵌入 client.js。
  */
 
 /* ---- 插件外壳：占满会话视图的可用空间 ---- */

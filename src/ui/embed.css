@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------ *
  * Skill Tracer · 宿主嵌入层
- * demo 是整页应用（100vh / fixed 抽屉 / fixed scrim），搬进会话标签页后
- * 必须收回容器内；另外补几个 demo 用 JS 拼出来、原本没有独立 class 的块。
+ * 早期静态原型是整页应用（100vh / fixed 抽屉 / fixed scrim），搬进会话标签页后
+ * 必须收回容器内；另外补几个原型用 JS 拼出来、原本没有独立 class 的块。
  * ------------------------------------------------------------------ */
 
 .st-app {
@@ -21,7 +21,7 @@
 .st-app .stage-wrap { min-height: 0; }
 .st-app .sidebar { min-height: 0; }
 .st-app .workspace { min-height: 0; }
-/* 详情 = 右侧抽屉（与 demo 同款）：从画布右侧滑出，浮在画布之上，
+/* 详情 = 右侧抽屉（与早期原型同款）：从画布右侧滑出，浮在画布之上，
    不占栅格、不推挤画布；关闭时整体滑出并隐藏。宽度由组件内联 style 决定（默认 672，可拖把手改）。 */
 .st-app .inspector {
   position: absolute;
@@ -55,7 +55,7 @@
 .st-app.is-narrow .tb-run { display: none; }
 .st-app.is-narrow .btn.is-compact { padding-left: 8px; padding-right: 8px; }
 .st-app.is-narrow .inspector { top: 56px; width: min(672px, calc(100% - 16px)); }
-/* 抽屉遮罩：demo 里是 fixed 全屏，这里收回宿主容器内 */
+/* 抽屉遮罩：原型里是 fixed 全屏，这里收回宿主容器内 */
 .st-app .scrim {
   position: absolute;
   inset: 0;
@@ -101,11 +101,11 @@ body.is-resizing, body.is-resizing * { cursor: col-resize !important; -webkit-us
 .st-app .code-more:hover { color: var(--text); border-color: var(--line-strong) }
 .st-app .code-more-ico { transform: rotate(90deg); transition: transform .18s }
 .st-app .code-more-ico.is-open { transform: rotate(-90deg) }
-/* demo 把画布 SVG 写死成 1068×528，而图是动态尺寸：交给 viewBox 自己缩放 */
+/* 原型把画布 SVG 写死成 1068×528，而图是动态尺寸：交给 viewBox 自己缩放 */
 .st-app .edge-layer { width: 100%; height: 100%; }
 .st-app .tl-bar { min-width: 4px; }
 .st-app .edge { opacity: .82; }
-/* 连线上流动的珠子：接近 demo 的 .95 / 4.4（之前降到 .5/3.2 是为了压住一版「不动的虚线」） */
+/* 连线上流动的珠子：接近原型的 .95 / 4.4（之前降到 .5/3.2 是为了压住一版「不动的虚线」） */
 .st-app .edge-flow { opacity: .9; stroke-width: 4.2; }
 .st-app .timeline { flex: 0 0 auto; }
 @media (max-width: 860px) { .st-app .insp-scroll { padding-left: 18px; padding-right: 18px; } }
@@ -294,9 +294,9 @@ body.is-resizing, body.is-resizing * { cursor: col-resize !important; -webkit-us
   cursor: help;
 }
 
-/* 字号整体放大（D019）：ui.css 由 demo 生成、不能手改，放大口径全部收敛在这里。
+/* 字号整体放大（D019）：字号覆盖全部收敛在这里，不改 ui.css 中的原始字号。
    前缀写成 .st-app.st-app 是为了压过 ui.css 里 .st-app 下嵌套选择器的优先级（同优先级靠顺序也能赢，
-   但抽屉/时间轴里有更深的一层嵌套，这里统一抬高一级，避免以后生成 ui.css 时顺序变化翻车）。 */
+   但抽屉/时间轴里有更深的一层嵌套，这里统一抬高一级，避免 ui.css 里规则顺序变化后覆盖失效）。 */
 
 /* ---- 侧栏 ---- */
 .st-app.st-app .brand-name { font-size: 21px; }
@@ -389,11 +389,10 @@ body.is-resizing, body.is-resizing * { cursor: col-resize !important; -webkit-us
 .st-app .run-notice-pre { font-size: 11.5px; }
 
 /* ---- 关键帧必须放在顶层（D020）----
- * ui.css 是生成文件，把整份 demo CSS 包进了 `.st-app { ... }`。CSS 嵌套只允许条件组规则
+ * ui.css 的规则都包在 `.st-app { ... }` 里。CSS 嵌套只允许条件组规则
  * （@media / @supports），**嵌套的 @keyframes 会被浏览器整块丢弃**：名字能写、动画不跑。
  * 表现就是「方框之间的连线不流动、进行中的节点不呼吸、活动时间轴不闪」。
- * scripts/build-ui-css.mjs 已修成把 keyframes 提到顶层；在 ui.css 重新生成之前，
- * 这里补一份顶层定义兜底（内容与 ui.css 里那几块一致，重复定义无害）。 */
+ * 这里保留一份顶层定义（内容与 ui.css 里那几块一致，重复定义无害）。 */
 @keyframes dashFlow { to { stroke-dashoffset: -20; } }
 @keyframes edgeFlow { to { stroke-dashoffset: -18; } }
 @keyframes legendFlow { from { transform: translateX(-6px); } to { transform: translateX(15px); } }

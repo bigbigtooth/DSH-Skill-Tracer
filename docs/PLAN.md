@@ -3,7 +3,7 @@
 > **历史文档**：这是项目早期的 v1 开发计划，保留用于追溯需求和设计推导。部分字段、状态与交互已在后续版本演进（例如新增 `degraded` 状态、文本不再截断、详情面板改为抽屉）；**当前实现以 [README](../README.md) 与 [决策记录](./DECISIONS.md) 为准**。
 
 > 目标：在 DSH 会话界面的标签页末尾新增「Skill 追踪」页，展示**当前会话内每一次 skill 运行的状态**，并能**精确下钻到每一个执行步骤的细节**。
-> 视觉/交互参考：`demo/skill-tracer-demo.html`（溯光 / SKILL TRACER）。
+> 视觉/交互参考：早期静态原型 `demo/skill-tracer-demo.html`（溯光 / SKILL TRACER；演示文件已移除，仅保留文字记录）。
 
 ---
 

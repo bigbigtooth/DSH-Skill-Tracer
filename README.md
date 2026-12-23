@@ -21,7 +21,7 @@
 
 ## 环境要求
 
-- DSH ≥ 0.3.0-rc.4，Web 会话界面包含 `sessionProjections`、`slots`、`sessions`、`locale` 等宿主服务。
+- DSH ≥ 0.2.0（含 0.3 及之后的版本），Web 会话界面包含 `sessionProjections`、`slots`、`sessions`、`locale` 等宿主服务。
 - Node.js ≥ 22.15，仅构建、测试和回放脚本需要；离线预览另需本机的 `python3`。插件本身没有第三方运行时依赖，也不需要 `npm install`。
 
 ## 安装
@@ -30,7 +30,7 @@
 
 ```bash
 # 从 GitHub Release 的预打包 tgz 安装（推荐，固定版本）
-dsh plugin add https://github.com/bigbigtooth/DSH-Skill-Tracer/releases/download/v0.7.0/dsh-skill-tracer-0.7.0.tgz
+dsh plugin add https://github.com/bigbigtooth/DSH-Skill-Tracer/releases/download/v0.7.2/dsh-skill-tracer-0.7.2.tgz
 
 # 本地目录（开发调试）
 dsh plugin add "$(pwd)"

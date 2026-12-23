@@ -21,7 +21,7 @@ Adds a **Skill Tracer** page at the end of the session tab bar in DeepSeek Harne
 
 ## Requirements
 
-- DSH ≥ 0.3.0-rc.4, with a Web session UI that provides `sessionProjections`, `slots`, `sessions`, `locale`, and the other host services.
+- DSH ≥ 0.2.0 (including 0.3 and later), with a Web session UI that provides `sessionProjections`, `slots`, `sessions`, `locale`, and the other host services.
 - Node.js ≥ 22.15 — needed only for the build, test, and replay scripts; offline preview also needs a local `python3`. The plugin itself has no third-party runtime dependencies and requires no `npm install`.
 
 ## Installation
@@ -30,7 +30,7 @@ Restart DSH after installing; pick one:
 
 ```bash
 # From the prebuilt tgz on GitHub Releases (recommended, pinned)
-dsh plugin add https://github.com/bigbigtooth/DSH-Skill-Tracer/releases/download/v0.7.0/dsh-skill-tracer-0.7.0.tgz
+dsh plugin add https://github.com/bigbigtooth/DSH-Skill-Tracer/releases/download/v0.7.2/dsh-skill-tracer-0.7.2.tgz
 
 # From a local directory (development)
 dsh plugin add "$(pwd)"

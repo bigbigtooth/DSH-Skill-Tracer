@@ -1,6 +1,6 @@
 {
   "name": "dsh-skill-tracer",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Skill Tracer — 在会话标签页末尾观测本会话每一次 skill 运行的状态与每一步的细节",
   "license": "SEE LICENSE IN LICENSE",
   "author": "bigbigtooth",
@@ -22,7 +22,7 @@
   "type": "module",
   "engines": {
     "node": ">=22.15",
-    "dsh": "^0.3.0-rc.4"
+    "dsh": ">=0.2.0"
   },
   "scripts": {
     "test": "node --test test/*.test.js",

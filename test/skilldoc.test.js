@@ -5,6 +5,7 @@ import {
   cleanHeading,
   clip,
   mapStages,
+  parseInlinePipeline,
   parseSkillDoc,
   scoreStage,
   stripSkillWrapper,
@@ -297,4 +298,223 @@ test('mapStages 收尾回复：最后一次工具返回之后还回了话 → �
   assert.equal(stages[1].confidence, 'reply');
   const none = mapStages(calls, doc, { finished: true });
   assert.equal(none[1].status, 'skipped');
+});
+
+const PIPELINE_LINE =
+  '整条流水线共 4 个阶段（P1–P4）：获取素材 → 探测 → 综合合成 → 最终验证。后续说明。';
+
+function pipelineDoc(body = PIPELINE_LINE) {
+  return WRAP(
+    [
+      '# Demo',
+      '',
+      body,
+      '',
+      '## 何时使用',
+      '说明。',
+      '',
+      '## 快速开始',
+      '说明。',
+    ].join('\n'),
+  );
+}
+
+test('parseInlinePipeline 识别箭头列出的阶段与阶段码', () => {
+  const p = parseInlinePipeline(PIPELINE_LINE);
+  assert.deepEqual(p.names, ['获取素材', '探测', '综合合成', '最终验证']);
+  assert.deepEqual(p.codes, ['P1', 'P2', 'P3', 'P4']);
+  // 数字与清单对不上 → 不认
+  assert.equal(parseInlinePipeline('共 4 个阶段（P1–P4）：甲 → 乙 → 丙。'), null);
+  assert.equal(parseInlinePipeline('普通正文没有箭头'), null);
+});
+
+test('行内阶段声明 → flow 阶段（H2 主题章节不再当作阶段）', () => {
+  const doc = parseSkillDoc(pipelineDoc());
+  assert.equal(doc.mode, 'flow');
+  assert.deepEqual(
+    doc.stages.map((s) => s.title),
+    ['获取素材', '探测', '综合合成', '最终验证'],
+  );
+  assert.deepEqual(
+    doc.stages.map((s) => s.code),
+    ['P1', 'P2', 'P3', 'P4'],
+  );
+  assert.deepEqual(
+    doc.stages.map((s) => s.i),
+    [0, 1, 2, 3],
+  );
+  assert.ok(doc.stages.every((s) => s.role === 'step' && s.numbered === true));
+  // 条数不匹配则退回原来的 outline 行为
+  const bad = parseSkillDoc(pipelineDoc('整条流水线共 4 个阶段（P1–P4）：甲 → 乙 → 丙。'));
+  assert.equal(bad.mode, 'outline');
+});
+
+test('mapStages 阶段码 [Pn] 是直接证据（一条调用可同时覆盖多个阶段）', () => {
+  const doc = parseSkillDoc(pipelineDoc());
+  const calls = [
+    {
+      callId: 'c1',
+      text: 'bash run\n[P1] 获取素材 ok\n[P2] 探测 ok\n[P3] 综合合成 ok\n[P4] 最终验证 ok',
+    },
+    { callId: 'c2', text: 'write report.md' },
+  ];
+  const stages = mapStages(calls, doc, { finished: true });
+  assert.deepEqual(
+    stages.map((s) => s.status),
+    ['done', 'done', 'done', 'done'],
+  );
+  assert.deepEqual(
+    stages.map((s) => s.confidence),
+    ['high', 'high', 'high', 'high'],
+  );
+  assert.ok(stages[2].evidence.includes('c1'));
+  assert.ok(stages[0].evidence.includes('c1'));
+  assert.ok(stages[1].evidence.includes('c1'));
+});
+
+test('过程型 H2 下的编号 H3 → flow 阶段（### 1. Load…）', () => {
+  const doc = parseSkillDoc(
+    WRAP(
+      [
+        '# Demo',
+        '',
+        '## Workflow',
+        '',
+        '### 1. Load the model',
+        'Run load.',
+        '',
+        '### 2. Validate the model',
+        'Check.',
+        '',
+        '### 3. Compare results',
+        'Compare.',
+        '',
+        '## References',
+        'links',
+      ].join('\n'),
+    ),
+  );
+  assert.equal(doc.mode, 'flow');
+  const steps = doc.stages.filter((s) => s.role === 'step');
+  assert.deepEqual(
+    steps.map((s) => s.title),
+    ['Load the model', 'Validate the model', 'Compare results'],
+  );
+  assert.ok(steps.every((s) => s.numbered));
+  assert.ok(doc.stages.some((s) => s.role === 'reference' && s.title === 'References'));
+});
+
+test('非过程型 H2 下的编号 H3 只是小节，仍是 outline', () => {
+  const doc = parseSkillDoc(
+    WRAP(
+      [
+        '# Demo',
+        '',
+        '## Core Capabilities',
+        '',
+        '### 1. Sequence Manipulation',
+        '…',
+        '',
+        '### 2. Sequence Alignment',
+        '…',
+      ].join('\n'),
+    ),
+  );
+  assert.equal(doc.mode, 'outline');
+});
+
+test('过程型 H2 下的顶层有序列表 → flow 阶段（粗体领头作标题）', () => {
+  const doc = parseSkillDoc(
+    WRAP(
+      [
+        '# Diagnosis',
+        '',
+        '## Workflow',
+        '',
+        '1. **Problem intake.** Ask what is broken.',
+        '2. **Locate.** Find the file.',
+        '3. **Triage.** Reproduce it.',
+        '4. **Report.** Summarize.',
+        '',
+        '## Red Flags',
+        '- something',
+      ].join('\n'),
+    ),
+  );
+  assert.equal(doc.mode, 'flow');
+  assert.deepEqual(
+    doc.stages.map((s) => s.title),
+    ['Problem intake', 'Locate', 'Triage', 'Report'],
+  );
+  assert.ok(doc.stages.every((s) => s.role === 'step' && s.numbered));
+});
+
+test('### 1.1 子编号不算步骤；1..N 的顶层编号仍能成组', () => {
+  const doc = parseSkillDoc(
+    WRAP(
+      [
+        '# Demo',
+        '',
+        '## Pipeline',
+        '',
+        '### 1. Collect signals',
+        'x',
+        '',
+        '### 1.1 Stop on blockers',
+        'x',
+        '',
+        '### 2. Gate candidates',
+        'x',
+        '',
+        '### 3. Verify recommendations',
+        'x',
+        '',
+        '### 4. Render the report',
+        'x',
+      ].join('\n'),
+    ),
+  );
+  assert.equal(doc.mode, 'flow');
+  assert.deepEqual(
+    doc.stages.filter((s) => s.role === 'step').map((s) => s.title),
+    ['Collect signals', 'Gate candidates', 'Verify recommendations', 'Render the report'],
+  );
+});
+
+test('emoji 前缀 / Stage 标题也算步骤式标题（headingCore 先剥装饰）', () => {
+  const doc = parseSkillDoc(
+    WRAP(
+      [
+        '# Demo',
+        '',
+        '### ⚠️ STEP 0: READ THE TEMPLATE FIRST ⚠️',
+        'read',
+        '',
+        '### STEP 1: COPY THE TEMPLATE',
+        'copy',
+      ].join('\n'),
+    ),
+  );
+  assert.equal(doc.mode, 'flow');
+  assert.deepEqual(
+    doc.stages.filter((s) => s.role === 'step').map((s) => s.title),
+    ['READ THE TEMPLATE FIRST', 'COPY THE TEMPLATE'],
+  );
+});
+
+test('只有流程关键词、没有结构证据 → outline（参考手册不再误判 flow）', () => {
+  const doc = parseSkillDoc(
+    WRAP(
+      [
+        '# API Reference',
+        '',
+        '## Workflow overview',
+        '说明。',
+        '',
+        '## Process notes',
+        '说明。',
+      ].join('\n'),
+    ),
+  );
+  assert.equal(doc.mode, 'outline');
 });

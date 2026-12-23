@@ -154,13 +154,13 @@ function main() {
   const running = synth.runs.find((run) => run.status === 'running');
   const payload = {
     v2: {
-      v: 7,
+      v: 9,
       counters: synth.counters,
       runs: [running, busy, degraded, loaded].filter(Boolean),
     },
-    busy: { v: 7, counters: synth.counters, runs: [busy] },
-    degraded: { v: 7, counters: synth.counters, runs: [degraded].filter(Boolean) },
-    loaded: { v: 7, counters: synth.counters, runs: [loaded].filter(Boolean) },
+    busy: { v: 9, counters: synth.counters, runs: [busy] },
+    degraded: { v: 9, counters: synth.counters, runs: [degraded].filter(Boolean) },
+    loaded: { v: 9, counters: synth.counters, runs: [loaded].filter(Boolean) },
   };
   fs.writeFileSync(path.join(PREVIEW, 'fixture-v2.json'), `${JSON.stringify(payload)}\n`);
   console.log(

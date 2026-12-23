@@ -58,7 +58,7 @@ const SKILL_BASE_DIR_RE = /Base directory for this skill:\s*(\S+)/i;
 
 /** @returns {any} */
 export function createState() {
-  return { v: 7, runs: [], tok: { input: 0, output: 0, total: 0 }, lastUser: '' };
+  return { v: 9, runs: [], tok: { input: 0, output: 0, total: 0 }, lastUser: '' };
 }
 
 function num(v) {
@@ -649,5 +649,5 @@ export function buildView(state) {
     tokens: state.tok,
   };
 
-  return { v: 7, counters, runs };
+  return { v: 9, counters, runs };
 }

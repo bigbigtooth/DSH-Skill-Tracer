@@ -32,7 +32,7 @@ const ZOOM_MIN = 0.3
 const ZOOM_MAX = 1.8
 
 /* 构建时由 scripts/build-client.mjs 用 package.json 的 version 替换 */
-const ST_VERSION = '0.7.2'
+const ST_VERSION = '0.7.4'
 
 /* 状态胶囊的文案用 getter 延迟取：语言切换后同一次渲染就能拿到新语言，
    调用点仍然只写 meta.label / meta.short */
@@ -687,7 +687,7 @@ function useHostTheme() {
 /* ---------------- 视图数据整形 ---------------- */
 
 /* 投影 schema 版本：宿主 buildView 的 v 必须与它一致，否则说明宿主还跑着旧代码（D018） */
-const VIEW_VERSION = 7
+const VIEW_VERSION = 9
 
 const EMPTY_VIEW = { v: VIEW_VERSION, counters: null, runs: [] }
 

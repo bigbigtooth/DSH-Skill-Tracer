@@ -45,11 +45,17 @@ const NUMBER_PATTERNS = [
   /^[（(]\s*[一二三四五六七八九十\d]{1,3}\s*[）)]\s*/, // （一）
   /^step\s*\d{1,2}\s*[:：.、\-—–]?\s*/i, // Step 2: / Step 0 —
   /^phase\s*\d{1,2}\s*[:：.、\-—–]?\s*/i,
+  /^stage\s*\d{1,2}\s*[:：.、\-—–]?\s*/i, // Stage 2: / Stage 2 —
+  /^(?:步骤|阶段)\s*\d{1,2}\s*[:：.、\-—–]?\s*/, // 步骤 1：/ 阶段 2
 ];
 
-/** 步骤式标题（只认带「步」字样的强形式，避免把编号小节误判成步骤） */
+/** 步骤式标题（强形式；调用前先经 headingCore 去掉 emoji / 粗体装饰） */
 const STEP_HEADING_RE =
-  /^(?:step|phase)\s*\d{1,2}\b|^第\s*[一二三四五六七八九十百零〇\d]{1,4}\s*步/i;
+  /^(?:step|phase|stage|步骤|阶段)\s*\d{1,2}\b|^第\s*[一二三四五六七八九十百零〇\d]{1,4}\s*(?:步|阶段)/i;
+
+/** 过程容器 H2：这些章节下的编号 H3 / 顶层有序列表才是步骤 */
+const PROCEDURE_TITLE_RE =
+  /\b(?:workflow|process|procedure|steps?|pipeline|checklist|playbook|runbook|methodology)\b|工作流|流程|步骤|执行顺序|阶段/i;
 
 /** 流程关键词（命中 ≥2 个标题即视为流程型文档） */
 const FLOW_KEYWORDS =
@@ -185,8 +191,23 @@ export function stripSkillWrapper(text) {
  * @param {string} raw
  * @returns {{ title: string, numbered: boolean }}
  */
+/** 去掉标题装饰：** 粗体、emoji / 符号前缀、反引号 —— 露出真正的标题文本 */
+export function headingCore(raw) {
+  let s = String(raw ?? '').trim();
+  for (let guard = 0; guard < 3; guard += 1) {
+    const before = s;
+    s = s.replace(/^(?:\*\*|__|[*`_]+)/, '').trim();
+    s = s
+      .replace(/^(?:[\p{Extended_Pictographic}\uFE0F\u200D\u2600-\u27BF\u2B00-\u2BFF]|[\-–—:：]|\s)+/u, '')
+      .trim();
+    s = s.replace(/[*`_]+$/, '').trim();
+    if (s === before) break;
+  }
+  return s;
+}
+
 export function cleanHeading(raw) {
-  let title = String(raw ?? '').trim();
+  let title = headingCore(raw);
   let numbered = false;
   for (let guard = 0; guard < 4; guard += 1) {
     let hit = false;
@@ -231,6 +252,131 @@ export function extractKeywords(title, body) {
   return [...words].slice(0, 24);
 }
 
+/** 行内阶段声明（`… 共 11 个阶段（P1–P11）：获取素材 → 探测 → … → 最终验证`） */
+const RE_PIPELINE_ARROW = /\s*(?:→|⇒|➔|➜|—>|->)\s*/;
+const RE_PIPELINE_COUNT = /(\d{1,2})\s*(?:个|步)?\s*(?:阶段|步骤|steps?|stages?|phases?)/i;
+const RE_PIPELINE_CODE_RANGE =
+  /[（(]?\s*([A-Za-z]{1,3})\s*(\d{1,2})\s*[–—\-~～至到]\s*(?:[A-Za-z]{1,3}\s*)?(\d{1,2})\s*[）)]?/;
+
+function cleanPipelineName(raw) {
+  let s = String(raw ?? '').trim().replace(/^[-–—*·•]\s*/, '');
+  s = s.replace(/^(?:[A-Za-z]{1,3}\s*\d{1,2}\s*[)）.、:：\-—–]?\s*)/, '');
+  s = s.replace(/^\d{1,2}\s*[.、)）:：]\s*/, '');
+  s = s.replace(/[。；;]\s*$/, '');
+  return cleanHeading(s).title;
+}
+
+/**
+ * 识别文档开头的「行内阶段声明」：一句话里用箭头列完了整条流水线。
+ * 只有「N 个阶段/steps」的数字与箭头清单的条数严丝合缝时才认。
+ * @param {string} text 第一个标题之前的正文
+ * @returns {{ names: string[], codes: string[] | null } | null}
+ */
+export function parseInlinePipeline(text) {
+  for (const rawLine of String(text ?? '').split('\n')) {
+    const line = rawLine.trim();
+    if (!line || !RE_PIPELINE_ARROW.test(line)) continue;
+    const countMatch = RE_PIPELINE_COUNT.exec(line);
+    if (!countMatch) continue;
+    const count = Number(countMatch[1]);
+    if (count < 2 || count > 50) continue;
+    const afterCount = countMatch.index + countMatch[0].length;
+    const colonAt = [line.indexOf('：', afterCount), line.indexOf(':', afterCount)]
+      .filter((i) => i >= 0)
+      .sort((a, b) => a - b)[0];
+    if (colonAt === undefined) continue;
+    const between = line.slice(afterCount, colonAt);
+    let rest = line.slice(colonAt + 1);
+    const stop = rest.search(/(?:。|；|;|\.\s)/);
+    if (stop >= 0) rest = rest.slice(0, stop);
+    const rawItems = rest.split(RE_PIPELINE_ARROW).map((s) => s.trim()).filter(Boolean);
+    if (rawItems.length !== count) continue;
+    const names = rawItems.map(cleanPipelineName);
+    if (names.some((n) => !n || n.length > 60)) continue;
+
+    let codes = null;
+    const range = RE_PIPELINE_CODE_RANGE.exec(between);
+    if (range) {
+      const start = Number(range[2]);
+      const end = Number(range[3]);
+      if (end - start + 1 === count) {
+        codes = Array.from({ length: count }, (_, i) => `${range[1].toUpperCase()}${start + i}`);
+      }
+    }
+    if (!codes) {
+      const itemCodes = rawItems.map((s) => {
+        const m = /^([A-Za-z]{1,3}\s*\d{1,2})\b/.exec(s);
+        return m ? m[1].replace(/\s+/g, '').toUpperCase() : '';
+      });
+      if (itemCodes.every(Boolean)) codes = itemCodes;
+    }
+    return { names, codes };
+  }
+  return null;
+}
+
+/** 从 H2 正文的顶层有序列表里切出从 1 开始连号的条目（代码块内的数字不算） */
+function parseOrderedList(lines) {
+  const items = [];
+  let cur = null;
+  let inFence = false;
+  let fenceMarker = '';
+  for (const line of lines ?? []) {
+    const fence = RE_FENCE.exec(line);
+    if (fence) {
+      if (!inFence) {
+        inFence = true;
+        fenceMarker = fence[2];
+      } else if (fence[2] === fenceMarker) {
+        inFence = false;
+      }
+      continue;
+    }
+    if (inFence) continue;
+    const m = /^(\d{1,2})[.)]\s+(.+)$/.exec(line);
+    if (m) {
+      cur = { num: Number(m[1]), lines: [m[2].trim()] };
+      items.push(cur);
+    } else if (cur && line.trim()) {
+      cur.lines.push(line.trim());
+    }
+  }
+  let best = [];
+  let run = [];
+  for (const item of items) {
+    const expected = run.length ? run[run.length - 1].num + 1 : 1;
+    if (item.num === expected) run.push(item);
+    else if (item.num === 1) run = [item];
+    else run = [];
+    if (run.length > best.length) best = run.slice();
+  }
+  return best;
+}
+
+/** 列表条目的展示标题：粗体领头优先，否则取首句，限 60 字 */
+function orderedItemTitle(firstLine) {
+  const raw = String(firstLine ?? '').trim();
+  const bold = /^\*\*(.+?)\*\*/.exec(raw);
+  let s = bold ? bold[1] : raw;
+  if (!bold) s = s.split(/[。！？]|\.\s/)[0] || s;
+  s = cleanHeading(s).title.replace(/[.。]\s*$/, '').trim();
+  return clip(s || raw, 60);
+}
+
+/** 编号 H3 组是否为 1..N 连续编号（### 1. … ### 2. …） */
+function consecutiveNumbered(list) {
+  for (let i = 0; i < list.length; i += 1) {
+    const m = /^(\d{1,2})\s*[.)、．]\s*/.exec(headingCore(list[i].heading));
+    if (!m || Number(m[1]) !== i + 1) return false;
+  }
+  return true;
+}
+
+/** 过程型 H2 标题（Workflow / Process / Procedure / 工作流 …） */
+function isProcedureTitle(raw) {
+  return PROCEDURE_TITLE_RE.test(cleanHeading(raw).title);
+}
+
 /**
  * 解析 SKILL.md → 文档结构。
  * @param {string} rawText skill 工具结果文本
@@ -252,6 +398,7 @@ export function parseSkillDoc(rawText, opts = {}) {
 
   /** @type {Array<{ heading: string, line: string, level: number, body: string[], parent: number }>} */
   const sections = [];
+  const preambleLines = [];
   let docTitle = '';
   let inFence = false;
   let current = null;
@@ -281,17 +428,13 @@ export function parseSkillDoc(rawText, opts = {}) {
       continue;
     }
     if (!current) {
+      preambleLines.push(line);
       const h1 = RE_H1.exec(line);
       if (h1 && !docTitle) docTitle = cleanHeading(h1[1]).title;
       continue;
     }
     current.body.push(line);
   }
-
-  const isStepH3 = (section) =>
-    section.level === 3 && STEP_HEADING_RE.test(String(section.heading ?? '').trim());
-  const stepSections = sections.filter(isStepH3);
-  const useH3Steps = stepSections.length >= 2;
 
   const makeStage = (heading, bodyLines, role) => {
     const { title, numbered } = cleanHeading(heading);
@@ -314,14 +457,59 @@ export function parseSkillDoc(rawText, opts = {}) {
       ),
       keywords: extractKeywords(title, bodyText),
       anchors: extractAnchors(heading, bodyText),
-      flowHit: FLOW_KEYWORDS.test(title) || FLOW_KEYWORDS.test(excerptLine),
+      flowHit: FLOW_KEYWORDS.test(title),
     };
   };
 
   /** @type {Array<any>} */
   let raw = [];
-  if (useH3Steps) {
-    // 步骤式 H3 才是真步骤；其余章节一律降为参考（不画进流程图）
+  let structuredSteps = false;
+
+  // 步骤结构有四种写法（按可信度从高到低）：
+  //   1) 显式步骤标题：### Step 1 / Phase 2 / Stage 3 / 第 4 步
+  //   2) 行内阶段声明：整条流水线共 N 个阶段（P1–PN）：甲 → 乙 → …
+  //   3) 过程型 H2 下的编号 H3：## Workflow → ### 1. 收集 / ### 2. 分析
+  //   4) 过程型 H2 下的顶层有序列表：1. **Problem intake.** …
+  const headingStepSections = sections.filter((s) => STEP_HEADING_RE.test(headingCore(s.heading)));
+  const stepSections = headingStepSections.filter((s) => s.level === 3).length >= 2
+    ? headingStepSections.filter((s) => s.level === 3)
+    : headingStepSections;
+
+  const inlinePipeline = stepSections.length >= 2 ? null : parseInlinePipeline(preambleLines.join('\n'));
+
+  let numberedH3Steps = null;
+  if (stepSections.length < 2 && !inlinePipeline) {
+    const groups = new Map();
+    for (const section of sections) {
+      if (section.level !== 3 || !cleanHeading(section.heading).numbered) continue;
+      // `### 1.1 …` 是步骤下的子小节，不是独立步骤；否则会把 1,2,3,4 的连号组拆掉
+      if (/^\d{1,2}\.\d+/.test(headingCore(section.heading))) continue;
+      if (!groups.has(section.parent)) groups.set(section.parent, []);
+      groups.get(section.parent).push(section);
+    }
+    for (const group of groups.values()) {
+      if (group.length < 2 || !consecutiveNumbered(group)) continue;
+      const parent = group[0].parent >= 0 ? sections[group[0].parent] : null;
+      if (!parent || !isProcedureTitle(parent.heading)) continue;
+      if (!numberedH3Steps || group.length > numberedH3Steps.length) numberedH3Steps = group;
+    }
+  }
+
+  let listSteps = null;
+  if (stepSections.length < 2 && !inlinePipeline && !numberedH3Steps) {
+    const cands = [];
+    for (const section of sections) {
+      if (section.level !== 2 || !isProcedureTitle(section.heading)) continue;
+      // 全小写开头的条目多是特征 / 反模式清单，不是动作（如 anthropics/skills frontend-design）
+      const items = parseOrderedList(section.body).filter((it) => !/^[a-z]/.test(it.lines[0] ?? ''));
+      if (items.length >= 2) cands.push({ section, items });
+    }
+    cands.sort((x, y) => y.items.length - x.items.length);
+    if (cands.length > 0) listSteps = cands[0].items;
+  }
+
+  if (stepSections.length >= 2) {
+    // 步骤式标题才是真步骤；其余章节一律降为参考（不画进流程图）
     const stepSet = new Set(stepSections);
     for (const section of stepSections) {
       const stage = makeStage(section.heading, section.body, 'step');
@@ -332,6 +520,43 @@ export function parseSkillDoc(rawText, opts = {}) {
       const stage = makeStage(section.heading, section.body, 'reference');
       if (stage) raw.push(stage);
     }
+    structuredSteps = true;
+  } else if (inlinePipeline) {
+    raw = inlinePipeline.names.map((name, index) => ({
+      title: name,
+      heading: name,
+      numbered: true,
+      role: 'step',
+      chars: 0,
+      excerpt: '',
+      keywords: extractKeywords(name, ''),
+      anchors: [],
+      flowHit: false,
+      ...(inlinePipeline.codes ? { code: inlinePipeline.codes[index] } : {}),
+    }));
+    structuredSteps = true;
+  } else if (numberedH3Steps) {
+    const stepSet = new Set(numberedH3Steps);
+    for (const section of numberedH3Steps) {
+      const stage = makeStage(section.heading, section.body, 'step');
+      if (stage) raw.push(stage);
+    }
+    for (const section of sections) {
+      if (stepSet.has(section)) continue;
+      const stage = makeStage(section.heading, section.body, 'reference');
+      if (stage) raw.push(stage);
+    }
+    structuredSteps = true;
+  } else if (listSteps) {
+    for (const item of listSteps) {
+      const title = orderedItemTitle(item.lines[0]);
+      const stage = makeStage(title, item.lines, 'step');
+      if (!stage) continue;
+      stage.heading = title;
+      stage.numbered = true;
+      raw.push(stage);
+    }
+    structuredSteps = true;
   } else {
     // v0.1 行为：只看 H2，H3 原样并回所属 H2 的正文
     /** @type {Array<{ heading: string, body: string[] }>} */
@@ -357,7 +582,6 @@ export function parseSkillDoc(rawText, opts = {}) {
       if (stage) raw.push(stage);
     }
   }
-
   // 跨阶段去噪：泛词不该决定归属
   const stepStages = raw.filter((stage) => stage.role === 'step');
   if (stepStages.length > 0) {
@@ -390,13 +614,14 @@ export function parseSkillDoc(rawText, opts = {}) {
 
   let mode = 'none';
   if (raw.length > 0) {
-    if (useH3Steps) {
+    if (structuredSteps) {
       mode = 'flow';
     } else {
+      // 没有结构化步骤证据时，只认「编号标题」这一种旧式弱证据。
+      // 若只凭 process / workflow 之类的标题词就判 flow，参考手册（Claude API、
+      // writing-plans 的「Step Granularity」章节等）会被误画成流水线。
       const numberedCount = raw.filter((stage) => stage.numbered).length;
-      const flowCount = raw.filter((stage) => stage.flowHit).length;
-      const stepCount = raw.filter((stage) => stage.role === 'step').length;
-      mode = numberedCount >= 2 || (flowCount >= 2 && stepCount >= 2) ? 'flow' : 'outline';
+      mode = numberedCount >= 2 ? 'flow' : 'outline';
     }
   }
 
@@ -469,6 +694,8 @@ export function scoreStage(callText, stage, opts = {}) {
  *    更后面的标 pending。
  * 4. opts.replied 为真（最后一次工具返回之后模型还回了话）时，末阶段按「已交付回复」
  *    记为 done（confidence = 'reply'），不再算未命中。
+ * 5. 阶段带 `code`（行内阶段声明的 P1–P11）时，调用文本里的 `[P3]` 标记算直接证据：
+ *    一条调用可以同时是多个阶段的证据（一次跑完整条流水线），此时不用 DP 对齐。
  *
  * @param {Array<{ callId: string, text: string }>} calls
  * @param {{ mode: string, stages: Array<any> }} doc
@@ -550,14 +777,37 @@ export function mapStages(calls, doc, opts = {}) {
     }
   }
 
+  // 0.5) 阶段码标记：行内阶段声明带编号（P1–P11）时，调用日志里的 `[P3]` 就是直接证据。
+  //      一条调用可能一口气跑了多个阶段（每段都打一条标记），所以不能走 DP
+  //      （DP 一个调用只能归一个阶段）——按标记各自认领，同时把这调用当对齐锚点。
+  const codeHits = stepStages.map((stage) => {
+    const code = String(stage.code ?? '').trim();
+    if (!/^[A-Za-z]{1,3}\d{1,2}$/.test(code)) return [];
+    const re = new RegExp(`\\[\\s*${code}\\s*\\]`, 'i');
+    const hits = [];
+    for (let k = 0; k < n; k += 1) if (re.test(texts[k])) hits.push(k);
+    return hits;
+  });
+  const useCodes = codeHits.some((hits) => hits.length > 0);
+
   const direct = stepStages.map(() => []);
   const evidence = stepStages.map(() => []);
   const inferred = new Set();
+  if (useCodes) assign.fill(-1);
   for (let k = 0; k < n; k += 1) {
     const pos = assign[k];
     if (pos < 0) continue;
     direct[pos].push(k);
     evidence[pos].push(list[k].callId ?? '');
+  }
+  if (useCodes) {
+    for (let j = 0; j < m; j += 1) {
+      for (const k of codeHits[j]) {
+        direct[j].push(k);
+        evidence[j].push(list[k].callId ?? '');
+        assign[k] = Math.max(assign[k], j);
+      }
+    }
   }
   let lastHitPos = -1;
   for (let pos = 0; pos < m; pos += 1) {

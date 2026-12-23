@@ -30,7 +30,7 @@ Restart DSH after installing; pick one:
 
 ```bash
 # From the prebuilt tgz on GitHub Releases (recommended, pinned)
-dsh plugin add https://github.com/bigbigtooth/DSH-Skill-Tracer/releases/download/v0.7.2/dsh-skill-tracer-0.7.2.tgz
+dsh plugin add https://github.com/bigbigtooth/DSH-Skill-Tracer/releases/download/v0.7.4/dsh-skill-tracer-0.7.4.tgz
 
 # From a local directory (development)
 dsh plugin add "$(pwd)"
@@ -84,7 +84,7 @@ One skill invocation is one run. A run's window opens at the invocation and ends
 
 ### Stage mapping
 
-`src/skilldoc.js` parses SKILL.md from the `skill` tool result: it ignores `##` inside code blocks, strips heading numbers, prefers step-style H3 headings (`Step N` / `Phase N` / `第 N 步`), and treats the remaining H2 headings as stages. The document is classified as **flow-style** (numbered headings or flow keywords) or **outline-style**. It then scores each call's commands, paths, and heading anchors, aligns them with monotonic DP, and labels stages with `done` / `in_progress` / `skipped` and confidence levels `high` / `inferred` / `low` / `reply`. This happens in the data layer and never calls a model.
+`src/skilldoc.js` parses SKILL.md from the `skill` tool result: it ignores `##` inside code blocks and strips heading numbers and emoji / bold decoration. Step structures are recognised in order of confidence: (1) explicit step headings (`Step N` / `Phase N` / `Stage N` / `第 N 步`); (2) an inline pipeline declaration in the preamble (`共 11 个阶段（P1–P11）：获取素材 → 探测 → …`), from which flow stages are synthesized; (3) numbered H3s (`### 1. Load …`, `1.1` subsections excluded) under a process-style H2 (Workflow / Process / Procedure / Steps / Pipeline / 工作流 / 流程 …); (4) a top-level ordered list under such an H2 (`1. **Problem intake.** …`), using the bold lead or first sentence as the stage name. Any hit makes the document **flow-style** and demotes the other sections to reference; with no structural evidence only numbered H2s (≥ 2) count as a flow — flow keywords alone no longer turn a reference manual into a pipeline. Call logs carrying a phase code (`[P3]`) count as direct evidence for that stage. It then scores each call's commands, paths, and heading anchors, aligns them with monotonic DP, and labels stages with `done` / `in_progress` / `skipped` and confidence levels `high` / `inferred` / `low` / `reply`. This happens in the data layer and never calls a model.
 
 ### Data model at a glance
 
@@ -164,7 +164,7 @@ npm run preview
 
 ### Tests and CI
 
-Tests use Node's built-in `node:test` and require no test framework installation. On push / pull_request, CI (`.github/workflows/ci.yml`) uses Node 24 to run `npm test`, rebuild `client.js`, and confirm there is no diff. When changing projection fields, remember to bump `STATE_VERSION` in `src/projection.js` (currently 7): a version change replays the cache as a whole, and old sessions do not lose data.
+Tests use Node's built-in `node:test` and require no test framework installation. On push / pull_request, CI (`.github/workflows/ci.yml`) uses Node 24 to run `npm test`, rebuild `client.js`, and confirm there is no diff. When changing projection fields, remember to bump `STATE_VERSION` in `src/projection.js` (currently 9): a version change replays the cache as a whole, and old sessions do not lose data.
 
 ## Privacy and data
 

@@ -30,7 +30,7 @@
 
 ```bash
 # 从 GitHub Release 的预打包 tgz 安装（推荐，固定版本）
-dsh plugin add https://github.com/bigbigtooth/DSH-Skill-Tracer/releases/download/v0.7.2/dsh-skill-tracer-0.7.2.tgz
+dsh plugin add https://github.com/bigbigtooth/DSH-Skill-Tracer/releases/download/v0.7.4/dsh-skill-tracer-0.7.4.tgz
 
 # 本地目录（开发调试）
 dsh plugin add "$(pwd)"
@@ -84,7 +84,7 @@ Host 侧入口是 `index.js`：它把 `skillTracerProjection` 注册进 `ctx.ses
 
 ### 阶段映射
 
-`src/skilldoc.js` 从 `skill` 工具结果里解析 SKILL.md：忽略代码块内的 `##`，去掉标题编号，优先采用「步骤式 H3」（`Step N` / `Phase N` / `第 N 步`），其余 H2 作为阶段。文档被判为**流程型**（有编号或流程关键词）或**大纲型**。随后用每次调用的命令、路径、标题锚点做打分和单调 DP 对齐，给阶段标 `done` / `in_progress` / `skipped` 和 `high` / `inferred` / `low` / `reply` 置信度。它在数据层完成，不调用模型。
+`src/skilldoc.js` 从 `skill` 工具结果里解析 SKILL.md：忽略代码块内的 `##`，去掉标题编号与 emoji / 粗体装饰。步骤结构按可信度依次识别：① 显式步骤标题（`Step N` / `Phase N` / `Stage N` / `第 N 步`）；② 文档开头的行内阶段声明（`共 11 个阶段（P1–P11）：获取素材 → 探测 → …`），按这句合成 flow 阶段；③ 过程型 H2（Workflow / Process / Procedure / Steps / Pipeline / 工作流 / 流程 …）下的编号 H3（`### 1. Load …`，`1.1` 子编号不算步骤）；④ 同样 H2 下的顶层有序列表（`1. **Problem intake.** …`，粗体领头或首句作阶段名）。命中任何一种就判**流程型**，其余章节降为 reference；没有结构证据时只看编号 H2（≥2）是否成流程，不再因标题里出现 workflow / process 之类的词就误判参考手册。带阶段码的调用日志（`[P3]`）直接算该阶段的证据。随后用每次调用的命令、路径、标题锚点做打分和单调 DP 对齐，给阶段标 `done` / `in_progress` / `skipped` 和 `high` / `inferred` / `low` / `reply` 置信度。它在数据层完成，不调用模型。
 
 ### 数据模型速览
 
@@ -164,7 +164,7 @@ npm run preview
 
 ### 测试与 CI
 
-测试用 Node 内置的 `node:test`，不需要安装测试框架。CI（`.github/workflows/ci.yml`）在 push / pull_request 时用 Node 24 执行 `npm test`、重新构建 `client.js` 并校验无 diff。升级投影字段时记得同步提升 `src/projection.js` 的 `STATE_VERSION`（当前 7）：版本变化会让缓存整体重放，旧会话不会丢数据。
+测试用 Node 内置的 `node:test`，不需要安装测试框架。CI（`.github/workflows/ci.yml`）在 push / pull_request 时用 Node 24 执行 `npm test`、重新构建 `client.js` 并校验无 diff。升级投影字段时记得同步提升 `src/projection.js` 的 `STATE_VERSION`（当前 9）：版本变化会让缓存整体重放，旧会话不会丢数据。
 
 ## 隐私与数据
 

@@ -673,7 +673,7 @@ function useHostTheme() {
 /* ---------------- 视图数据整形 ---------------- */
 
 /* 投影 schema 版本：宿主 buildView 的 v 必须与它一致，否则说明宿主还跑着旧代码（D018） */
-const VIEW_VERSION = 7
+const VIEW_VERSION = 9
 
 const EMPTY_VIEW = { v: VIEW_VERSION, counters: null, runs: [] }
 

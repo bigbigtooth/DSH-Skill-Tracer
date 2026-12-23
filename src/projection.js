@@ -20,7 +20,7 @@ const passthrough = {
 
 export const SKILL_TRACER_KEY = 'skillTracer';
 
-const STATE_VERSION = 7;
+const STATE_VERSION = 9;
 
 function isCurrent(state) {
   return Boolean(state && typeof state === 'object' && state.v === STATE_VERSION);

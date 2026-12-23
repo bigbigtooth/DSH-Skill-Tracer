@@ -400,7 +400,7 @@ test('直接调用（user/message 里注入 skill_content）也能识别为一�
   assert.equal(run.argsText, '/demo-skill 素材.mp4');
 
   const view = buildView(state);
-  assert.equal(view.v, 7);
+  assert.equal(view.v, 9);
   assert.equal(view.runs[0].trigger, 'direct');
   // 直接调用没有「载入」工具步骤，执行调用就是第 1 步
   assert.deepEqual(view.runs[0].steps.map((step) => step.name), ['bash']);

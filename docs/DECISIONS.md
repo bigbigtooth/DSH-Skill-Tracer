@@ -333,3 +333,20 @@
 - 采用 [the-shop/mitnc](https://github.com/the-shop/mitnc) 的 `MITNC-1.0` 官方正文（2026-12-19 发布，main `c60939f`）；只把版权行改为 `Copyright (c) 2026 bigbigtooth`。根目录 `LICENSE` 为完整正文，README 给出摘要。
 - 元数据：SPDX 自定义标识符为 `LicenseRef-MITNC-1.0`（并非官方 SPDX 标识符）；按上游指引，`package.json` 的 `license` 写 `SEE LICENSE IN LICENSE`。
 - 注意：该许可对特定实体作限制，不是 OSI 认可的开源许可证，属 source-available；GitHub 会显示为 Other / 自定义许可。
+
+## D022 · SKILL.md 行内阶段声明 → 11 阶段 flow（v0.7.3）
+- 现象：回放 `techmoreai-video-transcript-skill`（会话 `ztk_598802fa-60d8-488f-9af0-ac24afa5a0b0`）时画布只有 10 个「大纲章节」卡、0 条连线；点章节的步骤详情只有摘要，没有 Calls / Output / Input / Logs / Artifacts 标签，也看不到任何工具调用。
+- 根因：这份 SKILL.md 没有步骤式 H3，只有 10 个 H2 主题章节（快速开始 / 三种运行模式 …），`parseSkillDoc` 因此判成 `outline`。`layoutRun` 见 `run.doc` 走 `buildOutline()`（`edges: []`、`flowMode:false`）；Inspector 在 `selection.kind === 'chapter'` 时走 `ChapterPanel` 分支，只显示 excerpt/kv、`counts={}`，也不渲染 tabs —— 章节是文档大纲，不挂调用。
+- 流水线其实写在了文档开头的一句话里：「整条流水线共 11 个阶段（P1–P11）：获取素材 → 探测 → 词级转录 → 边界分段 → 证据网格 → 逐段细读 → 按系统细读 → 综合合成 → 深查 → 进度聚合 → 最终验证」。旧解析器从未读这句。
+- 方案（`src/skilldoc.js`）：新增并导出纯函数 `parseInlinePipeline(text)` —— 在第一个标题前的 preamble 里找「N 个阶段/步骤」+ 冒号 + 箭头清单，箭头条目数必须与 N 严格一致，名称去掉前缀编号；括号里的 `P1–P11` 展开为逐阶段 `code`。`parseSkillDoc` 在没有步骤式 H3 时调用它：命中就以这些条目为 flow 阶段（不再用 H2 主题章节），`mode='flow'`，回到 `buildGraph` 的链式布局（12 条 flow edge）和阶段 Inspector（tabs 齐全）。
+- 阶段码直证（`mapStages`）：调用文本里出现 `[P3]`（大小写不敏感）就算该阶段的直接证据；一条调用可以同时认领多个阶段（日志里一份 result 含 P1–P6 多条标记），所以 code 命中不走「一条调用只归一个阶段」的 DP，改为按标记各自认领并作为锚点。没有 code 命中的调用仍回到 DP / 空档推断。
+- 真实会话回放：11/11 done；P1–P6 confidence `high`（同一 callId），P7–P11 `inferred`；每个阶段的 Calls / Output / Input / Logs / Artifacts 都有内容。headless Chrome：13 节点、12 条连线、阶段 Inspector 5 个 tab。
+- 版本：`STATE_VERSION` / `VIEW_VERSION` / fixture `v` 7→8（旧投影缓存整份重放），package 0.7.3，中英 README 同步。测试：`test/skilldoc.test.js` 增 `parseInlinePipeline` 2 例 + 阶段码直证 1 例，48 例全绿。
+
+## D023 · 步骤检测兼容性：四种结构证据 + 真实语料对拍（v0.7.4）
+- 复盘：D022 只补了「行内阶段声明」这一种写法，没修检测器的根本盲区。拿 GitHub 上知名的 skill 仓库当语料（anthropics/skills、obra/superpowers、addyosmani/agent-skills、github/awesome-copilot、K-Dense-AI/scientific-agent-skills、wshobson/agents、vercel-labs/agent-skills、cloudflare/security-audit-skill、sickn33/agentic-awesome-skills 抽样，共 137 份 SKILL.md），旧解析器只判 49 份 flow：大量明显的步骤结构漏掉，同时把 claude-api、pdf、writing-plans 等参考手册凭 2 个 flow 关键词误判成 flow。
+- 新识别顺序（高 → 低）：① 显式步骤标题（`STEP_HEADING_RE`，先经 `headingCore` 去掉 ** / emoji / 反引号），新增 `Stage N`、`步骤 N`、`阶段 N`；② 行内阶段声明（D022）；③ 过程型 H2（`PROCEDURE_TITLE_RE`）下的连号编号 H3（`### 1. …`），`### 1.1` 子编号不算；④ 过程型 H2 下的顶层有序列表（`1. …`），≥2 条、首条不以小写开头（排除 feature 列表），粗体领头优先否则取首句作标题。
+- 收紧：删除「flow 关键词 ≥2 + step 角色 ≥2 → flow」的弱证据；`structuredSteps`（上述 4 条路径）才判 flow，其余只认旧式「编号 H2 ≥2」（primekg、publish-to-pages 等仍走它）。
+- 语料对拍：flow 49 → 54（新增 15：cobrapy、database-lookup、fluidsim、geopandas、observability-and-instrumentation、algorithmic-art、theme-factory、acreadiness-generate-instructions、codebase-memory-mcp、embedding-anisotropy-check、flowstudio-power-apps-canvas-ship、power-bi-report-design-consultation、diagnosing-superpowers、k8s-manifest-generator、visual-edit-precision），10 份误判转 outline（claude-api、pdf、writing-plans、using-superpowers、writing-great-skills、scikit-bio、onekgpd、ci-cd-and-automation、transloadit-media-processing、kickinpon）；vercel-optimize（`## Pipeline` + `### 1..4` 带 1.1 子节）在加子编号过滤后保住 flow。none 1（anthropics template 空文档）。
+- 仍已知：cloudflare/security-audit 的「Choose a workflow」的 Decide in this order 9 条分支清单被当成步骤（旧版本也是 flow）；sickn33/geo-fundamentals 的编号 H2 知识章节（旧版就 flow）。属已知边界，后续可再收。
+- 测试：`test/skilldoc.test.js` 新增 6 例（编号 H3 / 非过程型编号 H3 仍 outline / 编号列表 / 1.1 子编号 / emoji STEP / 关键词-only 不再 flow），54 例全绿。版本 0.7.4，`STATE_VERSION` / `VIEW_VERSION` / fixture `v` 8 → 9（旧缓存重放）。README 中英同步。
